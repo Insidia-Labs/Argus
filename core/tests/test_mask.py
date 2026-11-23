@@ -1,6 +1,6 @@
 import hashlib
 
-from insidia.mask import mask
+from argus.mask import mask
 
 
 def _token(kind: str, secret: str) -> str:

@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from insidia import __version__, upgrade
-from insidia.cli import main
-from insidia.errors import CliError
-from insidia.upgrade import (
+from argus import __version__, upgrade
+from argus.cli import main
+from argus.errors import CliError
+from argus.upgrade import (
     Release,
     detect_installer,
     fetch_latest,
@@ -482,7 +482,7 @@ def test_cli_upgrade_check_prints_json(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(
-        "insidia.cli.upgrade",
+        "argus.cli.upgrade",
         lambda check, force: upgrade.upgrade(
             check=check, force=force, latest=lambda: _release(__version__)
         ),
@@ -505,7 +505,7 @@ def test_cli_upgrade_reports_a_github_failure(
         raise CliError("could not check GitHub for the latest release: offline")
 
     monkeypatch.setattr(
-        "insidia.cli.upgrade",
+        "argus.cli.upgrade",
         lambda check, force: upgrade.upgrade(check=check, force=force, latest=offline),
     )
     assert main(["upgrade", "--json"]) == 2

@@ -10,8 +10,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from insidia.cli import main
-from insidia.policy import get_policy
+from argus.cli import main
+from argus.policy import get_policy
 
 _ROWS = (("ada", "one"), ("grace", "two"), ("linus", "three"))
 Reply = Callable[[str], tuple[int, str]]

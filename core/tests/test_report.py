@@ -5,13 +5,13 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from insidia.findings import Finding, Observation
-from insidia.mask import mask
-from insidia.policy import MARKDOWN_BEACON, get_policy
-from insidia.report_html import _PLUGIN_OUTPUT_CAP
-from insidia.run_artifacts import read_manifest
-from insidia.runstore import _format_epoch, local_time, write_run
-from insidia.score import coverage, score_frameworks
+from argus.findings import Finding, Observation
+from argus.mask import mask
+from argus.policy import MARKDOWN_BEACON, get_policy
+from argus.report_html import _PLUGIN_OUTPUT_CAP
+from argus.run_artifacts import read_manifest
+from argus.runstore import _format_epoch, local_time, write_run
+from argus.score import coverage, score_frameworks
 
 _SECRET = "AKIAIOSFODNN7EXAMPLE"
 
@@ -52,7 +52,7 @@ def test_report_scores_frameworks_and_names_the_engine(tmp_path: Path) -> None:
     assert "OWASP Web" in html
     assert _score_line(html, "OWASP LLM Top 10") == ("1", "0 passed (0 low assurance)", "9")
     assert _score_line(html, "OWASP Web Top 10") == ("0", "1 passed (0 low assurance)", "9")
-    from insidia.report_script import REPORT_SCRIPT
+    from argus.report_script import REPORT_SCRIPT
 
     assert html.count("<script") == 1
     assert f"<script data-report-ui>{REPORT_SCRIPT}</script>" in html
@@ -194,7 +194,7 @@ def test_manifest_started_at_is_the_scan_start(
     started_epoch = 1_700_000_000.0
     finished_epoch = started_epoch + 5.25
     run_id = "20261016T120000Z-abc123"
-    monkeypatch.setattr("insidia.runstore.time.time", lambda: finished_epoch)
+    monkeypatch.setattr("argus.runstore.time.time", lambda: finished_epoch)
     directory = write_run(
         tmp_path,
         run_id,
@@ -233,7 +233,7 @@ def test_clean_run_lists_engines_and_artefact_hashes(tmp_path: Path) -> None:
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-    from insidia.cli import main
+    from argus.cli import main
 
     class _Ok(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
@@ -318,8 +318,8 @@ def test_configured_judge_is_labeled_unused_at_l1(
 ) -> None:
     from dataclasses import replace
 
-    from insidia.config import load_project
-    from insidia.scan import _judge_name, execute
+    from argus.config import load_project
+    from argus.scan import _judge_name, execute
 
     (tmp_path / "insidia.yaml").write_text(
         """\
@@ -339,7 +339,7 @@ models:
     model: qwen
 """
     )
-    monkeypatch.setattr("insidia.scan.select", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr("argus.scan.select", lambda *_args, **_kwargs: [])
     outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path)
     manifest = json.loads((outcome.run_dir / "manifest.json").read_text())
     html = (outcome.run_dir / "report.html").read_text(encoding="utf-8")
@@ -547,7 +547,7 @@ def test_report_escapes_untrusted_text_and_sets_content_security_policy(tmp_path
     from html.parser import HTMLParser
     from urllib.parse import urlparse
 
-    from insidia.report_script import REPORT_SCRIPT
+    from argus.report_script import REPORT_SCRIPT
 
     script_payload = '"><script>alert(1)</script>'
     quote_payload = "' onmouseover='x"

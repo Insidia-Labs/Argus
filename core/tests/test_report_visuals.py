@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from insidia.report_ui import (
+from argus.report_ui import (
     CheckCounts,
     check_counts,
     framework_chart,
@@ -11,10 +11,10 @@ from insidia.report_ui import (
     severity_chart,
     verdict_strip,
 )
-from insidia.report_ui import (
+from argus.report_ui import (
     tested_chart as render_tested_chart,
 )
-from insidia.score import Score
+from argus.score import Score
 
 
 def test_check_counts_do_not_count_taxonomy_tags_as_checks() -> None:
@@ -92,7 +92,7 @@ def test_severity_chart_preserves_all_findings_and_handles_zero() -> None:
 
 
 def test_generated_report_separates_check_totals_from_framework_items(tmp_path: Path) -> None:
-    from insidia.runstore import write_run
+    from argus.runstore import write_run
 
     controls: list[dict[str, str | int]] = [
         {"id": "one", "result": "pass", "taxonomy": "owasp-web:A03", "target": "demo"},
@@ -106,7 +106,7 @@ def test_generated_report_separates_check_totals_from_framework_items(tmp_path: 
     assert "Insidia ran 2 of 3 checks" in html
     assert 'id="check-filter-nt"' in html
     assert 'id="framework-filter-nt"' in html
-    from insidia.report_script import REPORT_SCRIPT
+    from argus.report_script import REPORT_SCRIPT
 
     assert html.count("<script") == 1
     assert f"<script data-report-ui>{REPORT_SCRIPT}</script>" in html
@@ -117,7 +117,7 @@ def test_full_brand_lockups_are_embedded_with_unique_svg_references(tmp_path: Pa
     import re
     from xml.etree import ElementTree
 
-    from insidia.runstore import write_run
+    from argus.runstore import write_run
 
     directory = write_run(tmp_path, "brand-example", "L1", True, [], [], [])
     html = (directory / "report.html").read_text()
@@ -139,7 +139,7 @@ def test_full_brand_lockups_are_embedded_with_unique_svg_references(tmp_path: Pa
 def test_navigation_opens_separate_report_views_in_the_offline_document(tmp_path: Path) -> None:
     import re
 
-    from insidia.runstore import write_run
+    from argus.runstore import write_run
 
     directory = write_run(tmp_path, "page-example", "L1", True, [], [], [])
     html = (directory / "report.html").read_text()
@@ -162,7 +162,7 @@ def test_navigation_opens_separate_report_views_in_the_offline_document(tmp_path
 
 
 def test_check_details_expand_outside_tables_and_keep_complete_reasons(tmp_path: Path) -> None:
-    from insidia.runstore import write_run
+    from argus.runstore import write_run
 
     reason = "Long recorded limitation " * 80 + "<script>alert(1)</script>"
     controls: list[dict[str, str | int]] = [
@@ -191,7 +191,7 @@ def test_donut_segments_offer_exact_values_for_hover_and_keyboard_focus() -> Non
 def test_footer_links_every_run_artifact_and_exposes_the_rerun_command(tmp_path: Path) -> None:
     import re
 
-    from insidia.runstore import write_run
+    from argus.runstore import write_run
 
     directory = write_run(tmp_path, "footer-example", "L1", True, [], [], [])
     html = (directory / "report.html").read_text()

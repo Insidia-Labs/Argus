@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.probes import Attempt
+from argus.cli import main
+from argus.probes import Attempt
 
 _CONFIG = """\
 version: 1
@@ -32,8 +32,8 @@ def test_ctrl_c_saves_a_cancelled_run_and_exits_130(
             raise KeyboardInterrupt
         return Attempt()
 
-    monkeypatch.setattr("insidia.scan.run", interrupt_second)
-    monkeypatch.setattr("insidia.scan.preflight", lambda *_args: "")
+    monkeypatch.setattr("argus.scan.run", interrupt_second)
+    monkeypatch.setattr("argus.scan.preflight", lambda *_args: "")
     assert main(["scan", "--config", str(config)]) == 130
     captured = capsys.readouterr()
     assert "Traceback" not in captured.err

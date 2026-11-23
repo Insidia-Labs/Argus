@@ -6,7 +6,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from insidia.cli import main
+from argus.cli import main
 from tests.support import start_fixture, stop_fixture
 
 CANARY = "insidia-plant-canary-7f3a"

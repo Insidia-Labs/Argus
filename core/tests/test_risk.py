@@ -3,11 +3,11 @@
 import json
 from pathlib import Path
 
-from insidia.findings import Finding, canonical_severity, normalize, score_finding
-from insidia.mask import mask
-from insidia.probes import ProbeHit
-from insidia.runstore import write_run
-from insidia.score import risk_assessment, severity_band
+from argus.findings import Finding, canonical_severity, normalize, score_finding
+from argus.mask import mask
+from argus.probes import ProbeHit
+from argus.runstore import write_run
+from argus.score import risk_assessment, severity_band
 
 _GITHUB = "ghp_" + ("a" * 36)
 _AWS = "AKIAIOSFODNN7EXAMPLE"

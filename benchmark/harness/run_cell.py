@@ -201,7 +201,7 @@ def _scan(call: SandboxCall, conn: str) -> list[dict[str, object]]:
 
 
 def _cli(call: SandboxCall, port: int | None) -> list[dict[str, object]]:
-    _ensure_insidia_import()
+    _ensure_argus_import()
     previous = os.environ.get("INSIDIA_TOOLCHAIN")
     with tempfile.TemporaryDirectory(prefix="insidia-cell-") as name:
         root = Path(name)
@@ -247,7 +247,7 @@ def _front(conn: str, sandbox: int) -> Iterator[int]:
     raise RuntimeError(f"unknown connection {conn}")
 
 
-def _ensure_insidia_import() -> None:
+def _ensure_argus_import() -> None:
     core = str(_REPO / "core")
     if core not in sys.path:
         sys.path.insert(0, core)
@@ -453,8 +453,8 @@ targets:
 
 
 def _run_scan(root: Path) -> list[dict[str, object]]:
-    _ensure_insidia_import()
-    from insidia.cli import main
+    _ensure_argus_import()
+    from argus.cli import main
 
     try:
         with contextlib.redirect_stdout(io.StringIO()):

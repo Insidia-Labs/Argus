@@ -4,7 +4,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from insidia.cli import main
+from argus.cli import main
 
 
 def test_graphql_target_sends_the_query_and_reports_ssti(tmp_path: Path) -> None:

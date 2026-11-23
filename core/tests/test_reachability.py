@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from insidia.cli import main
+from argus.cli import main
 
 
 @pytest.fixture
@@ -77,7 +77,7 @@ def test_post_to_a_get_app_names_the_method(
 
 
 def test_placeholders_in_the_url_are_filled() -> None:
-    from insidia.transport import _in_path, _with_query
+    from argus.transport import _in_path, _with_query
 
     assert _with_query("http://h/hello?name={{payload}}&x=1", {}, "a b") == (
         "http://h/hello?name=a+b&x=1"

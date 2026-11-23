@@ -1,6 +1,6 @@
-from insidia.findings import normalize
-from insidia.probes import ProbeHit
-from insidia.registry import Capability, select
+from argus.findings import normalize
+from argus.probes import ProbeHit
+from argus.registry import Capability, select
 
 
 def test_standard_keeps_the_highest_priority_probe() -> None:

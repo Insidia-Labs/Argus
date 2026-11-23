@@ -3,8 +3,8 @@
 from pathlib import Path
 
 import yaml
-from insidia.adapters import ADAPTERS, ScopedUrl
-from insidia.upstream import _nuclei_path, _nuclei_yaml, _zap_plan
+from argus.adapters import ADAPTERS, ScopedUrl
+from argus.upstream import _nuclei_path, _nuclei_yaml, _zap_plan
 
 _NORMAL_URL = "http://127.0.0.1:8080/call?module=web&fn=ssti&q=%7B%7B7%2A7%7D%7D"
 _REPORT = "report.json"

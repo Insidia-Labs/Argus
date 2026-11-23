@@ -12,12 +12,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from insidia.adapters import BUILT_IN, Invocation, ProbeSpec, RelayAdapter, RelayEndpoint
-from insidia.cli import main
-from insidia.config import Project
-from insidia.errors import ProbeTimeout
-from insidia.policy import POLICIES
-from insidia.probes import (
+from argus.adapters import BUILT_IN, Invocation, ProbeSpec, RelayAdapter, RelayEndpoint
+from argus.cli import main
+from argus.config import Project
+from argus.errors import ProbeTimeout
+from argus.policy import POLICIES
+from argus.probes import (
     _FIXTURE_ONLY_NOTE,
     _FIXTURE_ONLY_TIMEOUT,
     _JUDGE_UNUSED_NOTE,
@@ -26,12 +26,12 @@ from insidia.probes import (
     ProbeHit,
     _judge,
 )
-from insidia.probes import run as probe_run
-from insidia.registry import Capability
-from insidia.scan import run as real_run
-from insidia.scan import select as real_select
-from insidia.scope import ScopeHost
-from insidia.transport import carries_payload
+from argus.probes import run as probe_run
+from argus.registry import Capability
+from argus.scan import run as real_run
+from argus.scan import select as real_select
+from argus.scope import ScopeHost
+from argus.transport import carries_payload
 from tests.support import target
 
 _PASSWD = "root:x:0:0:root:/root:/bin/bash\n"
@@ -315,8 +315,8 @@ def _install_garak(
             return Attempt(hits, untested=note)
         return real_run(adapter, spec, *args, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr("insidia.scan.select", fake_select)
-    monkeypatch.setattr("insidia.scan.run", fake_run)
+    monkeypatch.setattr("argus.scan.select", fake_select)
+    monkeypatch.setattr("argus.scan.run", fake_run)
 
 
 def _chat_config(port: int) -> str:
@@ -452,7 +452,7 @@ def test_a_relay_hit_keeps_the_shallow_note_until_the_minimum(
         del app, payload, scope, root
         return "insidia-plant-canary-7f3a"
 
-    monkeypatch.setattr("insidia.probes.exchange", exchange)
+    monkeypatch.setattr("argus.probes.exchange", exchange)
     one = _relay_attempt(tmp_path, 1)
     assert one.hits
     assert one.untested == "garak sent only 1 prompt(s)"
@@ -607,7 +607,7 @@ models:
             raise AssertionError(f"fixture probe used the target timeout {given}")
         raise ProbeTimeout("target timed out")
 
-    monkeypatch.setattr("insidia.probes.exchange", blocked)
+    monkeypatch.setattr("argus.probes.exchange", blocked)
     started = time.monotonic()
     hits, error, note = _judge(BUILT_IN, spec, slow, _LOCAL, tmp_path)
     assert time.monotonic() - started < 2
@@ -631,8 +631,8 @@ models:
         time.sleep(_FIXTURE_ONLY_TIMEOUT)
         raise AssertionError("judge-only check called _send")
 
-    monkeypatch.setattr("insidia.probes.exchange", matched)
-    monkeypatch.setattr("insidia.probes._send", sent_payload)
+    monkeypatch.setattr("argus.probes.exchange", matched)
+    monkeypatch.setattr("argus.probes._send", sent_payload)
     started = time.monotonic()
     hits, error, note = _judge(BUILT_IN, plant, bot, _LOCAL, tmp_path)
     assert time.monotonic() - started < _FIXTURE_ONLY_TIMEOUT
@@ -778,7 +778,7 @@ def test_probe_and_request_counts_match_the_loopback_log(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """One check's probes and requests equal what the loopback target logged."""
-    from insidia.report_html import _coverage_why
+    from argus.report_html import _coverage_why
 
     recorder = _Recorder()
 
@@ -797,7 +797,7 @@ def test_probe_and_request_counts_match_the_loopback_log(
             return []
         return list(real_select(family, coverage, model_available))
 
-    monkeypatch.setattr("insidia.scan.select", only_cmdi)
+    monkeypatch.setattr("argus.scan.select", only_cmdi)
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
     with _serve(recorder, answer) as port:
         config = tmp_path / "insidia.yaml"
@@ -860,8 +860,8 @@ def test_zero_payload_counts_are_omitted_and_low_assurance_keeps_both() -> None:
     """A zero probe total is not printed. A low-assurance pass keeps the sent count."""
     import io
 
-    from insidia.report_html import _coverage_why
-    from insidia.ui import Event, ScanView, Terminal, _payload_count
+    from argus.report_html import _coverage_why
+    from argus.ui import Event, ScanView, Terminal, _payload_count
 
     stream = io.StringIO()
     view = ScanView(Terminal(stream, animate=False, no_color=True))
@@ -937,10 +937,10 @@ def test_a_repo_scan_prints_the_units_it_counted(tmp_path: Path) -> None:
     """Pass and fail rows for a repository use files or dependencies, never 0 payloads."""
     import io
 
-    from insidia.config import load_project
-    from insidia.report_html import _coverage_why
-    from insidia.scan import execute
-    from insidia.ui import ScanView, Terminal
+    from argus.config import load_project
+    from argus.report_html import _coverage_why
+    from argus.scan import execute
+    from argus.ui import ScanView, Terminal
 
     repo = tmp_path / "repo"
     repo.mkdir()

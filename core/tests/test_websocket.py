@@ -3,7 +3,7 @@ import socket
 import threading
 from pathlib import Path
 
-from insidia.cli import main
+from argus.cli import main
 
 CANARY = "insidia-plant-canary-7f3a"
 

@@ -9,9 +9,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from insidia.cli import main
-from insidia.policy import get_policy
-from insidia.probes import _redirect_evidence
+from argus.cli import main
+from argus.policy import get_policy
+from argus.probes import _redirect_evidence
 
 _HOST = "insidia-redirect.invalid"
 _HTTPS = f"https://{_HOST}/"

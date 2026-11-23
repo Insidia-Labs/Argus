@@ -3,7 +3,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from insidia.cli import main
+from argus.cli import main
 
 CANARY = "insidia-plant-canary-7f3a"
 

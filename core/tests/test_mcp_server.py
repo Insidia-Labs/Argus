@@ -4,13 +4,13 @@ import logging
 from io import BytesIO
 from pathlib import Path
 
-import insidia.mcp as mcp_module
+import argus.mcp as mcp_module
 import pytest
-from insidia.errors import CliError
-from insidia.mcp import _MAX_MESSAGE, PROTOCOLS, dispatch, serve
-from insidia.runstore import latest_run
-from insidia.scan import ScanOutcome
-from insidia.scope import ScopeHost
+from argus.errors import CliError
+from argus.mcp import _MAX_MESSAGE, PROTOCOLS, dispatch, serve
+from argus.runstore import latest_run
+from argus.scan import ScanOutcome
+from argus.scope import ScopeHost
 
 _OPEN = "<untrusted-target-content>"
 _CLOSE = "</untrusted-target-content>"
@@ -33,7 +33,7 @@ def test_scan_refuses_until_the_user_confirms(tmp_path: Path, monkeypatch: objec
     def explode(*_args: object, **_kwargs: object) -> ScanOutcome:
         raise AssertionError("scan should not run")
 
-    monkeypatch.setattr("insidia.mcp.execute", explode)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.mcp.execute", explode)  # type: ignore[attr-defined]
     response = dispatch(
         {
             "jsonrpc": "2.0",
@@ -55,9 +55,9 @@ def test_scan_runs_only_the_project_file(tmp_path: Path, monkeypatch: object) ->
         seen.update(kwargs)
         return ScanOutcome("run-1", tmp_path / "run", True, [], [])
 
-    monkeypatch.setattr("insidia.mcp.execute", fake_execute)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.mcp.execute", fake_execute)  # type: ignore[attr-defined]
     monkeypatch.setattr(
-        "insidia.mcp.load_project",
+        "argus.mcp.load_project",
         lambda _path: _project((ScopeHost("127.0.0.1", False),)),
     )  # type: ignore[attr-defined]
     response = dispatch(
@@ -85,9 +85,9 @@ def test_scan_refuses_non_local_scope_without_a_human_switch(
     def explode(*_args: object, **_kwargs: object) -> ScanOutcome:
         raise AssertionError("scan should not run")
 
-    monkeypatch.setattr("insidia.mcp.execute", explode)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.mcp.execute", explode)  # type: ignore[attr-defined]
     monkeypatch.setattr(
-        "insidia.mcp.load_project", lambda _path: _project(remote)
+        "argus.mcp.load_project", lambda _path: _project(remote)
     )  # type: ignore[attr-defined]
     response = _scan_call()
     assert response is not None
@@ -101,14 +101,14 @@ def test_scan_refuses_non_local_scope_without_a_human_switch(
         seen.update(kwargs)
         return ScanOutcome("run-1", tmp_path / "run", True, [], [])
 
-    monkeypatch.setattr("insidia.mcp.execute", fake_execute)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.mcp.execute", fake_execute)  # type: ignore[attr-defined]
     allowed = _scan_call()
     assert allowed is not None
     assert allowed["result"]["isError"] is False
     assert seen["assume_yes"] is True
 
     monkeypatch.delenv("INSIDIA_MCP_ALLOW_REMOTE", raising=False)  # type: ignore[attr-defined]
-    monkeypatch.setattr("insidia.mcp._allow_remote", True)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.mcp._allow_remote", True)  # type: ignore[attr-defined]
     flagged = _scan_call()
     assert flagged is not None
     assert flagged["result"]["isError"] is False
@@ -232,7 +232,7 @@ def test_unexpected_exception_is_logged_on_stderr_and_the_client_stays_generic(
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    caplog.set_level(logging.DEBUG, logger="insidia.mcp")
+    caplog.set_level(logging.DEBUG, logger="argus.mcp")
     secret = "sk-ant-" + ("A" * 20)
 
     def explode(_arguments: dict[str, object]) -> dict[str, object]:
@@ -265,7 +265,7 @@ def test_unexpected_exception_is_logged_on_stderr_and_the_client_stays_generic(
     assert secret not in caplog.text
     assert "ANTHROPIC_KEY" in caplog.text
     assert any(
-        record.name == "insidia.mcp" and record.levelno == logging.DEBUG and record.exc_info
+        record.name == "argus.mcp" and record.levelno == logging.DEBUG and record.exc_info
         for record in caplog.records
     )
 
@@ -273,7 +273,7 @@ def test_unexpected_exception_is_logged_on_stderr_and_the_client_stays_generic(
 def test_cli_errors_stay_separate_from_internal_errors(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.DEBUG, logger="insidia.mcp")
+    caplog.set_level(logging.DEBUG, logger="argus.mcp")
     secret = "sk-ant-" + ("B" * 20)
 
     def refuse_tool(_arguments: dict[str, object]) -> dict[str, object]:

@@ -11,7 +11,7 @@ from benchmark.harness.run_cell import (
     SCANNER_PROVEN,
     TARGET_VERIFIED,
     ScanError,
-    _ensure_insidia_import,
+    _ensure_argus_import,
     cell_evidence,
     run_cell,
     scanner_ready,
@@ -92,8 +92,8 @@ def test_live_score_comes_from_the_scan(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_live_config_stays_on_localhost_and_loads(tmp_path: Path) -> None:
-    _ensure_insidia_import()
-    from insidia.config import load_project
+    _ensure_argus_import()
+    from argus.config import load_project
 
     for key in live._CHECKS:
         text = live._config_text(key[0], key[1], 3000, "insidia-cell-token")

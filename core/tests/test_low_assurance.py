@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.probes import Attempt
-from insidia.registry import Capability
-from insidia.runstore import verdict_text, write_run
+from argus.cli import main
+from argus.probes import Attempt
+from argus.registry import Capability
+from argus.runstore import verdict_text, write_run
 
 _REASON = "gitleaks read only the baseline file"
 
@@ -195,8 +195,8 @@ targets:
             return Attempt(untested=_REASON)
         return Attempt()
 
-    monkeypatch.setattr("insidia.scan.select", select)
-    monkeypatch.setattr("insidia.scan.run", run)
+    monkeypatch.setattr("argus.scan.select", select)
+    monkeypatch.setattr("argus.scan.run", run)
     command = ["scan", "--config", str(tmp_path / "insidia.yaml"), "--no-color"]
     if as_json:
         command.append("--json")

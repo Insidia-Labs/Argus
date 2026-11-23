@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import (
+from argus.adapters import (
     ADAPTERS,
     BUILT_IN,
     ORACLES,
@@ -19,13 +19,13 @@ from insidia.adapters import (
     ScopedUrl,
     find,
 )
-from insidia.config import Project
-from insidia.errors import ScopeError
-from insidia.findings import normalize
-from insidia.policy import get_policy
-from insidia.probes import ProbeHit, run
-from insidia.registry import capabilities
-from insidia.scope import ScopeHost, hostname
+from argus.config import Project
+from argus.errors import ScopeError
+from argus.findings import normalize
+from argus.policy import get_policy
+from argus.probes import ProbeHit, run
+from argus.registry import capabilities
+from argus.scope import ScopeHost, hostname
 from tests.support import target
 
 LOCAL = (ScopeHost("127.0.0.1", False),)

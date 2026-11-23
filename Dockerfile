@@ -1,4 +1,4 @@
-# CLI plus every engine pinned in core/insidia/catalog.py.
+# CLI plus every engine pinned in core/argus/catalog.py.
 # A v* tag builds and signs this image. See .github/workflows/release.yml.
 FROM python:3.12-slim-bookworm
 
@@ -27,7 +27,7 @@ COPY NOTICE THIRD_PARTY_NOTICES.md /usr/share/doc/insidia/
 
 RUN pip install --no-cache-dir /opt/insidia/core \
     && mkdir -p /opt/insidia/engines \
-    && names="$(python -c 'from insidia.catalog import SPECS; print(" ".join(spec.name for spec in SPECS))')" \
+    && names="$(python -c 'from argus.catalog import SPECS; print(" ".join(spec.name for spec in SPECS))')" \
     && ok=0 \
     && for attempt in 1 2 3; do \
         if INSIDIA_TOOLCHAIN=/opt/insidia/engines insidia engines install $names; then \

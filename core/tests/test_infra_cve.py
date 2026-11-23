@@ -10,14 +10,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
-from insidia.adapters import find
-from insidia.cli import main
-from insidia.config import load_project
-from insidia.findings import Finding
-from insidia.policy import get_policy
-from insidia.probes import run
-from insidia.runstore import write_run
-from insidia.score import coverage
+from argus.adapters import find
+from argus.cli import main
+from argus.config import load_project
+from argus.findings import Finding
+from argus.policy import get_policy
+from argus.probes import run
+from argus.runstore import write_run
+from argus.score import coverage
 
 _TOKEN = "ghp_" + "A" * 36
 _SAFE = re.compile(r"\bsafe\b", re.IGNORECASE)

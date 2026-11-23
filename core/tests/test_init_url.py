@@ -3,8 +3,8 @@
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.config import load_project
+from argus.cli import main
+from argus.config import load_project
 
 
 def test_init_url_writes_a_chat_target(

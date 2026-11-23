@@ -7,10 +7,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.config import load_project, resolve_secret
-from insidia.errors import CliError, ConfigError
-from insidia.providers import build_provider
+from argus.cli import main
+from argus.config import load_project, resolve_secret
+from argus.errors import CliError, ConfigError
+from argus.providers import build_provider
 
 
 def _write(path: Path, secret_ref: str, provider: str = "openai-compatible") -> None:
@@ -80,9 +80,9 @@ models:
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("insidia-cloud must fail before a scan contacts anything")
 
-    monkeypatch.setattr("insidia.scan.preflight", explode)
-    monkeypatch.setattr("insidia.doctor.read_url", explode)
-    monkeypatch.setattr("insidia.transport.read_url", explode)
+    monkeypatch.setattr("argus.scan.preflight", explode)
+    monkeypatch.setattr("argus.doctor.read_url", explode)
+    monkeypatch.setattr("argus.transport.read_url", explode)
 
     with pytest.raises(ConfigError, match="unknown model provider insidia-cloud"):
         load_project(config)
@@ -106,7 +106,7 @@ def test_unset_model_secret_stops_the_scan_before_probes(
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("probe")
 
-    monkeypatch.setattr("insidia.scan.preflight", explode)
+    monkeypatch.setattr("argus.scan.preflight", explode)
     code = main(["--config", str(config), "--yes", "--quiet", "scan"])
     assert code == 2
     out = capsys.readouterr().out
@@ -136,7 +136,7 @@ def test_set_model_secret_is_not_a_config_error(
     project = load_project(config)
     assert project.attacker is not None
     assert project.attacker.secret_ref == "env:INSIDIA_ATTACKER_KEY"
-    monkeypatch.setattr("insidia.scan.preflight", lambda *_a, **_k: "endpoint is unreachable")
+    monkeypatch.setattr("argus.scan.preflight", lambda *_a, **_k: "endpoint is unreachable")
     code = main(["--config", str(config), "--yes", "--quiet", "scan"])
     assert code == 2
     out = capsys.readouterr().out
@@ -154,8 +154,8 @@ def test_out_of_scope_model_stops_the_scan_before_probes(
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("probe")
 
-    monkeypatch.setattr("insidia.scan.preflight", explode)
-    monkeypatch.setattr("insidia.transport.read_url", explode)
+    monkeypatch.setattr("argus.scan.preflight", explode)
+    monkeypatch.setattr("argus.transport.read_url", explode)
     for role in ("attacker", "judge"):
         secret = "INSIDIA_ATTACKER_KEY" if role == "attacker" else "INSIDIA_JUDGE_KEY"
         config.write_text(
@@ -211,7 +211,7 @@ def _forbid_env(monkeypatch: pytest.MonkeyPatch, names: set[str]) -> None:
             raise AssertionError(name)
         return original(name, default)
 
-    monkeypatch.setattr("insidia.config.os.environ.get", track)
+    monkeypatch.setattr("argus.config.os.environ.get", track)
 
 
 def _auth_config(path: Path, secret_ref: str, host: str = "127.0.0.1") -> None:
@@ -260,8 +260,8 @@ def test_non_insidia_secret_ref_is_rejected_without_reading_the_value(
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("sent")
 
-    monkeypatch.setattr("insidia.scan.preflight", explode)
-    monkeypatch.setattr("insidia.transport.fetch", explode)
+    monkeypatch.setattr("argus.scan.preflight", explode)
+    monkeypatch.setattr("argus.transport.fetch", explode)
     config = tmp_path / "insidia.yaml"
     _auth_config(config, f"env:{name}", host="qa-attacker.invalid")
     with pytest.raises(ConfigError, match=f"{name} cannot be used as a secret") as caught:
@@ -322,7 +322,7 @@ targets:
 """
         )
         project = load_project(config)
-        from insidia.transport import fetch_target
+        from argus.transport import fetch_target
 
         status, _headers, body = fetch_target(project.targets[0], "x", project.scope, follow=False)
     finally:

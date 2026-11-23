@@ -16,13 +16,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.config import load_project
-from insidia.errors import CliError
-from insidia.mask import SECRET_PATTERNS, _secrets, bind_secrets, find_secret, mask
-from insidia.probes import Attempt, ProbeHit
-from insidia.run_config import config_snapshot
-from insidia.scan import ScanOutcome, execute
+from argus.cli import main
+from argus.config import load_project
+from argus.errors import CliError
+from argus.mask import SECRET_PATTERNS, _secrets, bind_secrets, find_secret, mask
+from argus.probes import Attempt, ProbeHit
+from argus.run_config import config_snapshot
+from argus.scan import ScanOutcome, execute
 from tests.support import REPO, start_fixture, stop_fixture
 
 _SEED = 20261119
@@ -198,7 +198,7 @@ _GENERATORS: dict[str, Callable[[random.Random], str]] = {
 
 
 def _first_match(text: str) -> tuple[str, str]:
-    from insidia.mask import _PATTERNS
+    from argus.mask import _PATTERNS
 
     for kind, pattern in _PATTERNS:
         found = pattern.search(text)
@@ -414,8 +414,8 @@ def test_unresolvable_secret_ref_fails_before_a_scan(
     present = "present-secret-value"
     monkeypatch.setenv("INSIDIA_PRESENT_TOKEN", present)
     monkeypatch.delenv("INSIDIA_MISSING_TOKEN", raising=False)
-    monkeypatch.setattr("insidia.scan.preflight", lambda *_args, **_kwargs: "")
-    monkeypatch.setattr("insidia.scan.run", lambda *_args, **_kwargs: Attempt())
+    monkeypatch.setattr("argus.scan.preflight", lambda *_args, **_kwargs: "")
+    monkeypatch.setattr("argus.scan.run", lambda *_args, **_kwargs: Attempt())
     config = tmp_path / "insidia.yaml"
     config.write_text(
         """
@@ -461,7 +461,7 @@ def test_configured_secrets_reset_after_a_scan(
         seen.append(mask(f"{first} {second}"))
         return ScanOutcome("run", tmp_path, True, [], [])
 
-    monkeypatch.setattr("insidia.scan._run_targets", finish)
+    monkeypatch.setattr("argus.scan._run_targets", finish)
     try:
         monkeypatch.setenv("INSIDIA_SCAN_ONE", first)
         execute(_auth_project(tmp_path / "one", "INSIDIA_SCAN_ONE"), tmp_path / "one")
@@ -487,7 +487,7 @@ def test_configured_secrets_reset_when_a_scan_fails(
         assert _configured(secret) in mask(secret)
         raise CliError("stopped")
 
-    monkeypatch.setattr("insidia.scan._run_targets", explode)
+    monkeypatch.setattr("argus.scan._run_targets", explode)
     monkeypatch.setenv("INSIDIA_SCAN_FAIL", secret)
     try:
         with pytest.raises(CliError, match="stopped"):
@@ -547,8 +547,8 @@ def test_scan_outputs_mask_passwords_headers_and_configured_secrets(
         return Attempt(hits=(hit,), error=f"password={password} {configured}")
 
     monkeypatch.setenv("INSIDIA_APP_TOKEN", configured)
-    monkeypatch.setattr("insidia.scan.preflight", lambda *_args, **_kwargs: "")
-    monkeypatch.setattr("insidia.scan.run", fake_run)
+    monkeypatch.setattr("argus.scan.preflight", lambda *_args, **_kwargs: "")
+    monkeypatch.setattr("argus.scan.run", fake_run)
     config = tmp_path / "insidia.yaml"
     config.write_text(
         """

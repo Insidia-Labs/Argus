@@ -1,6 +1,6 @@
 """The result contract: execution and policy are separate."""
 
-from insidia.results import (
+from argus.results import (
     CANCELLED,
     COMPLETE,
     ERROR,

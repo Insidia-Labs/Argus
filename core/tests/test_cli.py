@@ -3,14 +3,14 @@ import json
 from pathlib import Path
 
 import pytest
-from insidia.cli import main, scan_message
-from insidia.config import load_project
-from insidia.engines import install
-from insidia.findings import Finding
-from insidia.probes import Attempt
-from insidia.run_artifacts import read_manifest
-from insidia.runstore import local_time, write_run
-from insidia.scan import ScanOutcome
+from argus.cli import main, scan_message
+from argus.config import load_project
+from argus.engines import install
+from argus.findings import Finding
+from argus.probes import Attempt
+from argus.run_artifacts import read_manifest
+from argus.runstore import local_time, write_run
+from argus.scan import ScanOutcome
 
 
 def test_help_explains_every_command(capsys: pytest.CaptureFixture[str]) -> None:
@@ -43,7 +43,7 @@ def test_init_doctor_and_policy(tmp_path: Path, monkeypatch: object) -> None:
     assert project.policy == "L1"
     assert project.scope[0].host == "localhost"
     assert main(["init"]) == 2
-    monkeypatch.setattr("insidia.doctor.read_url", lambda *_args, **_kwargs: "ok")  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.doctor.read_url", lambda *_args, **_kwargs: "ok")  # type: ignore[attr-defined]
     assert main(["doctor"]) == 0
     assert main(["policy", "list"]) == 0
     assert main(["policy", "validate"]) == 0
@@ -84,8 +84,8 @@ def test_scan_opens_the_report_only_when_asked(
         opened.append(url)
         return True
 
-    monkeypatch.setattr("insidia.cli.execute", fake_execute)  # type: ignore[attr-defined]
-    monkeypatch.setattr("insidia.cli.webbrowser.open", fake_open)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.cli.execute", fake_execute)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.cli.webbrowser.open", fake_open)  # type: ignore[attr-defined]
     assert main(["scan", "--policy", "L1"]) == 1
     assert not opened
     out = capsys.readouterr().out  # type: ignore[attr-defined]
@@ -151,7 +151,7 @@ def test_global_options_work_after_nested_commands(
 
 
 def test_version_names_the_build(capsys: pytest.CaptureFixture[str]) -> None:
-    from insidia import __version__, build_id
+    from argus import __version__, build_id
 
     with pytest.raises(SystemExit) as caught:
         main(["--version"])
@@ -163,7 +163,7 @@ def test_version_names_the_build(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_run_ids_sort_in_utc_and_show_local_time() -> None:
-    from insidia.runstore import local_time, new_run_id
+    from argus.runstore import local_time, new_run_id
 
     assert new_run_id()[15] == "Z"
     assert local_time("20261015T174011Z-371e29").startswith("2026-10-15")
@@ -361,8 +361,8 @@ def test_incomplete_target_prints_its_own_header(
             return "http://127.0.0.1:9/chat: unreachable"
         return ""
 
-    monkeypatch.setattr("insidia.scan.preflight", preflight)
-    monkeypatch.setattr("insidia.scan.run", lambda *_args, **_kwargs: Attempt())
+    monkeypatch.setattr("argus.scan.preflight", preflight)
+    monkeypatch.setattr("argus.scan.run", lambda *_args, **_kwargs: Attempt())
 
     def run_case(name: str, body: str) -> tuple[int, str]:
         work = tmp_path / name
@@ -432,8 +432,8 @@ def _stub_probes(monkeypatch: pytest.MonkeyPatch, seen: list[str]) -> None:
         seen.append(f"{target.name} {target.url}")  # type: ignore[attr-defined]
         return ""
 
-    monkeypatch.setattr("insidia.scan.preflight", preflight)
-    monkeypatch.setattr("insidia.scan.run", lambda *_args, **_kwargs: Attempt())
+    monkeypatch.setattr("argus.scan.preflight", preflight)
+    monkeypatch.setattr("argus.scan.run", lambda *_args, **_kwargs: Attempt())
 
 
 _CHAT = """\
@@ -456,7 +456,7 @@ def test_mcp_allow_remote_is_a_launch_flag(monkeypatch: object) -> None:
         seen["allow_remote"] = allow_remote
         return 0
 
-    monkeypatch.setattr("insidia.cli.serve", fake_serve)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.cli.serve", fake_serve)  # type: ignore[attr-defined]
     assert main(["mcp"]) == 0
     assert seen["allow_remote"] is False
     assert main(["mcp", "--allow-remote"]) == 0
@@ -470,7 +470,7 @@ def test_allow_unverified_is_passed_to_install(monkeypatch: object) -> None:
         seen.update(kwargs)
         return "ok"
 
-    monkeypatch.setattr("insidia.cli.install", fake_install)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.cli.install", fake_install)  # type: ignore[attr-defined]
     assert main(["engines", "install", "nuclei", "--allow-unverified"]) == 0
     assert seen["allow_unverified"] is True
 
@@ -484,7 +484,7 @@ def test_out_of_scope_target_is_refused_before_any_contact(
         contacted.append("fetch")
         raise AssertionError("a target was contacted")
 
-    monkeypatch.setattr("insidia.transport.fetch", fetch)
+    monkeypatch.setattr("argus.transport.fetch", fetch)
     for name, body in (("local-first", _LOCAL_THEN_REMOTE), ("remote-first", _REMOTE_THEN_LOCAL)):
         contacted.clear()
         work = tmp_path / name
@@ -539,7 +539,7 @@ def test_engine_install_names_each_engine(monkeypatch: object) -> None:
         del allow_unverified
         return f"{name} is already installed"
 
-    monkeypatch.setattr("insidia.engines._install_one", already)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.engines._install_one", already)  # type: ignore[attr-defined]
     notes: list[str] = []
     message = install(("bandit",), progress=notes.append)
     assert notes[0].startswith("Installing bandit ")

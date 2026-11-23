@@ -11,14 +11,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import find
-from insidia.config import Project, RateLimit, Target, load_project
-from insidia.errors import ConfigError, ProbeError, ProbeTimeout
-from insidia.policy import get_policy
-from insidia.probes import _FIXTURE_ONLY_NOTE, Attempt, _replies, run
-from insidia.scope import ScopeHost
-from insidia.transport import RateLimiter, exchange
-from insidia.ui import Event, ScanView, Terminal
+from argus.adapters import find
+from argus.config import Project, RateLimit, Target, load_project
+from argus.errors import ConfigError, ProbeError, ProbeTimeout
+from argus.policy import get_policy
+from argus.probes import _FIXTURE_ONLY_NOTE, Attempt, _replies, run
+from argus.scope import ScopeHost
+from argus.transport import RateLimiter, exchange
+from argus.ui import Event, ScanView, Terminal
 from tests.support import target
 
 SCOPE = (ScopeHost("127.0.0.1", False),)
@@ -153,7 +153,7 @@ def test_timed_out_text_is_not_a_timeout(
     def fake_exchange(*_args: object, **_kwargs: object) -> str:
         raise ProbeError("target timed out")
 
-    monkeypatch.setattr("insidia.probes.exchange", fake_exchange)
+    monkeypatch.setattr("argus.probes.exchange", fake_exchange)
     app = replace(target("web", "http://127.0.0.1/ping"), timeout=30)
     attempt = _attempt(app, "web.deserialization", tmp_path)
     assert attempt.error == "target timed out"

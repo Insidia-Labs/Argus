@@ -13,13 +13,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import BUILT_IN
-from insidia.config import ModelRole
-from insidia.errors import ConfigError, ScopeError
-from insidia.providers import build_provider
-from insidia.registry import Capability
-from insidia.scan import execute
-from insidia.scope import (
+from argus.adapters import BUILT_IN
+from argus.config import ModelRole
+from argus.errors import ConfigError, ScopeError
+from argus.providers import build_provider
+from argus.registry import Capability
+from argus.scan import execute
+from argus.scope import (
     LOCAL_HOSTS,
     ScopeHost,
     check_url,
@@ -27,7 +27,7 @@ from insidia.scope import (
     redirect_refusal,
     unauthorized_host,
 )
-from insidia.transport import exchange, fetch
+from argus.transport import exchange, fetch
 from tests.support import target
 
 _LOCAL = (ScopeHost("localhost", False), ScopeHost("127.0.0.1", False), ScopeHost("::1", False))
@@ -360,7 +360,7 @@ def test_scan_does_not_follow_an_out_of_scope_redirect(
             return []
         return [Capability(family, "insidia", spec.probe, spec.priority, False, True)]
 
-    monkeypatch.setattr("insidia.scan.select", only_ssti)
+    monkeypatch.setattr("argus.scan.select", only_ssti)
     with _http(_ok(evil)) as other:
         other_port = _port(other)
         location = f"http://out-of-scope.invalid:{other_port}/secret"
@@ -384,7 +384,7 @@ targets:
       concurrency: 1
 """
             )
-            from insidia.config import load_project
+            from argus.config import load_project
 
             outcome = execute(load_project(config), tmp_path)
     assert origin["n"] >= 1
@@ -445,7 +445,7 @@ models:
     model: claude
 """
         )
-        from insidia.config import load_project
+        from argus.config import load_project
 
         execute(load_project(config), tmp_path)
     assert hits["n"] == 0

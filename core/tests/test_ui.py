@@ -1,8 +1,8 @@
 import io
 
 import pytest
-from insidia.adapters import has_standalone
-from insidia.ui import Event, InstallView, ScanView, Terminal, short
+from argus.adapters import has_standalone
+from argus.ui import Event, InstallView, ScanView, Terminal, short
 
 
 class _Stream(io.StringIO):

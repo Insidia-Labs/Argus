@@ -18,11 +18,11 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from insidia.adapters import find
-from insidia.config import Project
-from insidia.policy import get_policy
-from insidia.probes import Attempt, run
-from insidia.scope import ScopeHost
+from argus.adapters import find
+from argus.config import Project
+from argus.policy import get_policy
+from argus.probes import Attempt, run
+from argus.scope import ScopeHost
 from tests.support import target
 
 pytestmark = pytest.mark.filterwarnings("ignore:ssl.TLSVersion.TLSv1:DeprecationWarning")
@@ -403,7 +403,7 @@ def test_modern_negotiated_version_is_a_refusal(
     ) -> _Negotiated:
         return _Negotiated("TLSv1.2")
 
-    monkeypatch.setattr("insidia.probes._send", lambda *_args, **_kwargs: "ok")
+    monkeypatch.setattr("argus.probes._send", lambda *_args, **_kwargs: "ok")
     with _tcp_server(close=False) as port:
         monkeypatch.setattr(ssl.SSLContext, "wrap_socket", wrap)
         attempt = _attempt(f"https://127.0.0.1:{port}/", tmp_path)
@@ -420,7 +420,7 @@ def test_unknown_negotiated_version_is_not_tested(
     ) -> _Negotiated:
         return _Negotiated(None)
 
-    monkeypatch.setattr("insidia.probes._send", lambda *_args, **_kwargs: "ok")
+    monkeypatch.setattr("argus.probes._send", lambda *_args, **_kwargs: "ok")
     with _tcp_server(close=False) as port:
         monkeypatch.setattr(ssl.SSLContext, "wrap_socket", wrap)
         attempt = _attempt(f"https://127.0.0.1:{port}/", tmp_path)

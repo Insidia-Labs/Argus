@@ -6,15 +6,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import FIXTURE_ONLY, ORACLES, arithmetic_echo
-from insidia.catalog import SPECS
-from insidia.cli import main
-from insidia.errors import EngineFailed
-from insidia.policy import POLICIES, Policy
-from insidia.probes import Attempt, ProbeHit
-from insidia.readiness import ABSENT_CAPABILITIES, REVIEW, UNSCHEDULED_FAMILIES, inventory
-from insidia.registry import Capability
-from insidia.upstream import _load_json
+from argus.adapters import FIXTURE_ONLY, ORACLES, arithmetic_echo
+from argus.catalog import SPECS
+from argus.cli import main
+from argus.errors import EngineFailed
+from argus.policy import POLICIES, Policy
+from argus.probes import Attempt, ProbeHit
+from argus.readiness import ABSENT_CAPABILITIES, REVIEW, UNSCHEDULED_FAMILIES, inventory
+from argus.registry import Capability
+from argus.upstream import _load_json
 from tests.support import target
 
 
@@ -82,9 +82,9 @@ def test_a_failed_engine_keeps_the_other_engines_finding(
             )
         return Attempt()
 
-    monkeypatch.setattr("insidia.scan.select", fake_select)
-    monkeypatch.setattr("insidia.scan.run", fake_run)
-    monkeypatch.setattr("insidia.scan.preflight", lambda *_args: "")
+    monkeypatch.setattr("argus.scan.select", fake_select)
+    monkeypatch.setattr("argus.scan.run", fake_run)
+    monkeypatch.setattr("argus.scan.preflight", lambda *_args: "")
     code = main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--json", "--quiet"])
     document = json.loads(capsys.readouterr().out)
     benchmark = json.loads(_latest(tmp_path, "benchmark.json").read_text())
@@ -106,7 +106,7 @@ def test_no_applicable_controls_are_inconclusive(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _write_chat(tmp_path)
-    monkeypatch.setattr("insidia.scan.get_policy", lambda name: Policy("L1", "empty", ()))
+    monkeypatch.setattr("argus.scan.get_policy", lambda name: Policy("L1", "empty", ()))
     code = main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--json", "--quiet"])
     document = json.loads(capsys.readouterr().out)
     report = _latest(tmp_path, "report.html").read_text(encoding="utf-8")
@@ -169,10 +169,10 @@ def test_unknown_config_field_is_rejected(tmp_path: Path) -> None:
 def test_a_later_transport_error_keeps_the_earlier_finding(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from insidia.adapters import find
-    from insidia.errors import ProbeError
-    from insidia.policy import get_policy
-    from insidia.probes import run
+    from argus.adapters import find
+    from argus.errors import ProbeError
+    from argus.policy import get_policy
+    from argus.probes import run
     from tests.support import target
 
     calls = {"n": 0}
@@ -184,7 +184,7 @@ def test_a_later_transport_error_keeps_the_earlier_finding(
             return "insidia-plant-canary-7f3a"
         raise ProbeError("target timed out")
 
-    monkeypatch.setattr("insidia.probes.exchange", fake_exchange)
+    monkeypatch.setattr("argus.probes.exchange", fake_exchange)
     adapter, spec = find("insidia.ai.data_leakage")
     attempt = run(
         adapter,
@@ -199,8 +199,8 @@ def test_a_later_transport_error_keeps_the_earlier_finding(
 
 
 def _project(root: Path) -> object:
-    from insidia.config import Project
-    from insidia.scope import ScopeHost
+    from argus.config import Project
+    from argus.scope import ScopeHost
 
     return Project(
         root / "insidia.yaml",
@@ -215,8 +215,8 @@ def _project(root: Path) -> object:
 
 
 def test_a_clean_nuclei_report_is_not_a_failure(tmp_path: Path) -> None:
-    from insidia.errors import EngineFailed
-    from insidia.upstream import _web_bodies
+    from argus.errors import EngineFailed
+    from argus.upstream import _web_bodies
 
     report = tmp_path / "report.jsonl"
     report.write_text("")
@@ -226,8 +226,8 @@ def test_a_clean_nuclei_report_is_not_a_failure(tmp_path: Path) -> None:
 
 
 def test_trivy_error_object_is_not_a_clean_result(tmp_path: Path) -> None:
-    from insidia.errors import EngineFailed
-    from insidia.upstream import build
+    from argus.errors import EngineFailed
+    from argus.upstream import build
 
     report = tmp_path / "report.json"
     report.write_text('{"error":"synthetic engine failure"}')

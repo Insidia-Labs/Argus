@@ -5,8 +5,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.doctor import diagnose
-from insidia.engines import installed_engines, list_engines
+from argus.doctor import diagnose
+from argus.engines import installed_engines, list_engines
 
 
 def _fake_zap(root: Path) -> None:
@@ -22,8 +22,8 @@ def test_zap_without_java_is_not_installed(
 ) -> None:
     _fake_zap(tmp_path / "toolchain")
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    monkeypatch.setattr("insidia.engines.shutil.which", lambda _name: None)
-    monkeypatch.setattr("insidia.doctor.shutil.which", lambda _name: None)
+    monkeypatch.setattr("argus.engines.shutil.which", lambda _name: None)
+    monkeypatch.setattr("argus.doctor.shutil.which", lambda _name: None)
 
     assert "zap" not in installed_engines()
     row = next(item for item in list_engines() if item["name"] == "zap")
@@ -71,8 +71,8 @@ models:
 def test_doctor_fails_unreachable_and_out_of_scope_models(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from insidia.cli import main
-    from insidia.errors import ProbeError
+    from argus.cli import main
+    from argus.errors import ProbeError
 
     config = tmp_path / "insidia.yaml"
     _models(config)
@@ -82,7 +82,7 @@ def test_doctor_fails_unreachable_and_out_of_scope_models(
         seen.append(url)
         raise ProbeError("endpoint is unreachable")
 
-    monkeypatch.setattr("insidia.doctor.read_url", fake_read)
+    monkeypatch.setattr("argus.doctor.read_url", fake_read)
     assert main(["--config", str(config), "doctor"]) == 2
     out = capsys.readouterr().out
     assert "✘ target.app:" in out
@@ -97,7 +97,7 @@ def test_doctor_fails_unreachable_and_out_of_scope_models(
 def test_doctor_rejects_an_unknown_provider(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     config = tmp_path / "insidia.yaml"
     _models(config, provider="openai", judge=False)
@@ -105,7 +105,7 @@ def test_doctor_rejects_an_unknown_provider(
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("should not contact a model with an unknown provider")
 
-    monkeypatch.setattr("insidia.doctor.read_url", explode)
+    monkeypatch.setattr("argus.doctor.read_url", explode)
     assert main(["--config", str(config), "--json", "doctor"]) == 2
     out = capsys.readouterr().out
     assert "unknown model provider openai" in out
@@ -117,7 +117,7 @@ def test_doctor_passes_with_no_models_and_a_reachable_model(
     capsys: pytest.CaptureFixture[str],
     local_app: int,
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     empty = tmp_path / "insidia.yaml"
     empty.write_text(
@@ -140,7 +140,7 @@ models: {{}}
     assert "✘" not in out
 
     _models(empty, judge=False)
-    monkeypatch.setattr("insidia.doctor.read_url", lambda *_a, **_k: "ok")
+    monkeypatch.setattr("argus.doctor.read_url", lambda *_a, **_k: "ok")
     assert main(["--config", str(empty), "doctor"]) == 0
     out = capsys.readouterr().out
     assert "✔ model.attacker:" in out
@@ -151,7 +151,7 @@ models: {{}}
 def test_docker_hint_names_engines_install(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     config = tmp_path / "insidia.yaml"
     config.write_text(
@@ -168,8 +168,8 @@ targets:
 models: {}
 """
     )
-    monkeypatch.setattr("insidia.doctor.shutil.which", lambda _name: None)
-    monkeypatch.setattr("insidia.doctor.read_url", lambda *_args, **_kwargs: "ok")
+    monkeypatch.setattr("argus.doctor.shutil.which", lambda _name: None)
+    monkeypatch.setattr("argus.doctor.read_url", lambda *_args, **_kwargs: "ok")
     assert main(["--config", str(config), "doctor"]) == 0
     out = capsys.readouterr().out
     assert "insidia engines install --docker" in out
@@ -235,7 +235,7 @@ models: {{}}
 def test_doctor_fails_when_a_local_target_does_not_answer(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     port = _closed_port()
     config = tmp_path / "insidia.yaml"
@@ -257,7 +257,7 @@ def test_doctor_fails_when_a_local_target_does_not_answer(
 def test_doctor_json_marks_a_live_local_target_reachable(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], local_app: int
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     config = tmp_path / "insidia.yaml"
     _chat(config, f"http://127.0.0.1:{local_app}/chat")
@@ -274,7 +274,7 @@ def test_doctor_json_marks_a_live_local_target_reachable(
 def test_an_http_error_still_counts_as_the_target_answering(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
@@ -304,7 +304,7 @@ def test_an_http_error_still_counts_as_the_target_answering(
 def test_doctor_does_not_contact_an_out_of_scope_target(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     config = tmp_path / "insidia.yaml"
     _chat(config, "http://127.0.0.1:9/chat", scope="  - host: localhost\n")
@@ -314,7 +314,7 @@ def test_doctor_does_not_contact_an_out_of_scope_target(
         contacted.append(url)
         raise AssertionError(url)
 
-    monkeypatch.setattr("insidia.doctor.read_url", explode)
+    monkeypatch.setattr("argus.doctor.read_url", explode)
     assert main(["--config", str(config), "doctor"]) == 2
     out = capsys.readouterr().out
     assert contacted == []
@@ -325,7 +325,7 @@ def test_doctor_does_not_contact_an_out_of_scope_target(
 def test_doctor_does_not_contact_an_unauthorized_or_non_local_target(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     contacted: list[str] = []
 
@@ -333,7 +333,7 @@ def test_doctor_does_not_contact_an_unauthorized_or_non_local_target(
         contacted.append(url)
         raise AssertionError(url)
 
-    monkeypatch.setattr("insidia.doctor.read_url", explode)
+    monkeypatch.setattr("argus.doctor.read_url", explode)
     blocked = tmp_path / "insidia.yaml"
     blocked.write_text(
         """
@@ -382,7 +382,7 @@ models: {}
 def test_repo_target_checks_the_path_and_makes_no_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     tree = tmp_path / "tree"
     tree.mkdir()
@@ -391,7 +391,7 @@ def test_repo_target_checks_the_path_and_makes_no_request(
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("repo targets are not requested over HTTP")
 
-    monkeypatch.setattr("insidia.doctor.read_url", explode)
+    monkeypatch.setattr("argus.doctor.read_url", explode)
     config.write_text(
         """
 version: 1
@@ -450,7 +450,7 @@ models: {}
 def test_zap_with_java_is_installed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _fake_zap(tmp_path / "toolchain")
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    monkeypatch.setattr("insidia.engines.shutil.which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr("argus.engines.shutil.which", lambda name: f"/usr/bin/{name}")
 
     assert "zap" in installed_engines()
 
@@ -458,7 +458,7 @@ def test_zap_with_java_is_installed(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 def test_doctor_accepts_an_authorized_non_local_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from insidia.cli import main
+    from argus.cli import main
 
     contacted: list[str] = []
 
@@ -466,7 +466,7 @@ def test_doctor_accepts_an_authorized_non_local_host(
         contacted.append(url)
         raise AssertionError(url)
 
-    monkeypatch.setattr("insidia.doctor.read_url", explode)
+    monkeypatch.setattr("argus.doctor.read_url", explode)
     config = tmp_path / "insidia.yaml"
     _chat(
         config,
@@ -496,7 +496,7 @@ def test_doctor_redirected_to_a_cp1252_pipe_is_utf8(
     import io
     import sys
 
-    from insidia.cli import main
+    from argus.cli import main
 
     monkeypatch.chdir(tmp_path)
     buffer = io.BytesIO()
@@ -518,7 +518,7 @@ def test_doctor_uses_plain_marks_when_stdout_stays_cp1252(
     import io
     import sys
 
-    from insidia.cli import main
+    from argus.cli import main
 
     class Stuck(io.TextIOWrapper):
         def reconfigure(self, *args: object, **kwargs: object) -> None:

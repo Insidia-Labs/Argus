@@ -8,16 +8,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.config import ModelRole, load_project
-from insidia.errors import CliError, ScopeError
-from insidia.probes import Attempt
-from insidia.providers import build_provider
-from insidia.registry import Capability
-from insidia.scan import execute
-from insidia.scope import ScopeHost
-from insidia.transport import RateLimiter, exchange, fetch
-from insidia.ui import Event
+from argus.cli import main
+from argus.config import ModelRole, load_project
+from argus.errors import CliError, ScopeError
+from argus.probes import Attempt
+from argus.providers import build_provider
+from argus.registry import Capability
+from argus.scan import execute
+from argus.scope import ScopeHost
+from argus.transport import RateLimiter, exchange, fetch
+from argus.ui import Event
 from tests.support import start_fixture, stop_fixture, target
 
 
@@ -655,8 +655,8 @@ def test_trivy_and_osv_scanner_are_named_in_the_scan_output(
     def fake_run(*_args: object, **_kwargs: object) -> Attempt:
         return Attempt()
 
-    monkeypatch.setattr("insidia.scan.select", fake_select)  # type: ignore[attr-defined]
-    monkeypatch.setattr("insidia.scan.run", fake_run)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.scan.select", fake_select)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.scan.run", fake_run)  # type: ignore[attr-defined]
     monkeypatch.delenv("INSIDIA_VULN_DB", raising=False)  # type: ignore[attr-defined]
     events: list[Event] = []
     outcome = execute(

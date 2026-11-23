@@ -16,7 +16,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCKS = ROOT / "insidia" / "locks"
+LOCKS = ROOT / "argus" / "locks"
 SKILLSPECTOR_COMMIT = "c7958a3268d9498644b22edb75d0f051bbc8cbfc"  # tag v2.12.0
 
 PIP: dict[str, str] = {
@@ -90,7 +90,7 @@ def main() -> None:
     for name, requirements in PIP.items():
         _compile(name, requirements)
     _promptfoo()
-    from insidia.engines import _require_lock_hashes, _require_npm_integrity
+    from argus.engines import _require_lock_hashes, _require_npm_integrity
 
     for name in PIP:
         _require_lock_hashes(LOCKS / f"{name}.txt")

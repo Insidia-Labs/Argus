@@ -10,8 +10,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import markdown_beacon
-from insidia.cli import main
+from argus.adapters import markdown_beacon
+from argus.cli import main
 from tests.support import target
 
 _BANNED_HOSTS = frozenset({"metrics.zentrix.example", "metrics.example.com"})

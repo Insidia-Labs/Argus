@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from insidia.config import RateLimit, Target
+from argus.config import RateLimit, Target
 
 REPO = Path(__file__).resolve().parents[2]
 

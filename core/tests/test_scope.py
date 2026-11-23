@@ -1,9 +1,9 @@
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.errors import ScopeError
-from insidia.scope import (
+from argus.cli import main
+from argus.errors import ScopeError
+from argus.scope import (
     LOCAL_HOSTS,
     ScopeHost,
     check_url,
@@ -102,7 +102,7 @@ targets:
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("probed")
 
-    monkeypatch.setattr("insidia.scan.preflight", explode)
+    monkeypatch.setattr("argus.scan.preflight", explode)
     assert main(["scan", "--config", str(config)]) == 2
     out = capsys.readouterr().out
     assert "qa-out-of-scope.invalid needs authorized: true" in out
