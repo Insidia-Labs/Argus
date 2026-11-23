@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/readme/hero-dark.png">
-    <img src="brand/readme/hero-light.png" alt="Insidia Labs. Open-source security testing for AI apps, agents, and the web apps and APIs around them." width="100%">
+    <img src="brand/readme/hero-light.png" alt="Argus by Insidia Labs. Open-source security testing for AI apps and agents." width="100%">
   </picture>
 </p>
 
