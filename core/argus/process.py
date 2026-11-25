@@ -101,7 +101,7 @@ def run_command(
     gate = current_gate()
     mark = 0 if gate is None else gate.mark()
     # katana and httpx read targets from stdin when it is a pipe. A closed
-    # stdin keeps `insidia scan` pipelines and the MCP JSON-RPC stream intact.
+    # stdin keeps `argus scan` pipelines and the MCP JSON-RPC stream intact.
     proc = subprocess.Popen(
         argv,
         cwd=cwd,

@@ -1,4 +1,4 @@
-"""insidia init --url writes the app you name, and only a local host."""
+"""argus init --url writes the app you name, and only a local host."""
 
 from pathlib import Path
 
@@ -57,4 +57,4 @@ def test_init_without_url_tells_you_to_set_the_target(
     out = capsys.readouterr().out
     assert "targets.app.url" in out
     assert "http://127.0.0.1:8080/chat" in out
-    assert "insidia init --url http://127.0.0.1:PORT/path" in out
+    assert "argus init --url http://127.0.0.1:PORT/path" in out

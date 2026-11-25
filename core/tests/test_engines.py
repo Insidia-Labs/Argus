@@ -178,7 +178,7 @@ def _web_report(engine: str, body: str) -> str:
     raw = f"HTTP/1.1 200 OK\r\nDate: Tue, 06 Oct 2026 12:00:49 GMT\r\n\r\n{body}"
     if engine == "nuclei":
         document: object = {
-            "template-id": "insidia-web-ssti",
+            "template-id": "argus-web-ssti",
             "timestamp": "2026-10-06T12:00:49Z",
             "request": f"GET {url} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n",
             "response": raw,
@@ -732,7 +732,7 @@ def test_availability_follows_a_receipt_written_in_this_process(
     )
     assert next(item.available for item in capabilities() if item.engine == "nuclei") is True
     chosen = select("web.ssti", "thorough", model_available=False)
-    assert [item.engine for item in chosen] == ["insidia", "nuclei"]
+    assert [item.engine for item in chosen] == ["argus", "nuclei"]
 
 
 def test_zap_install_warns_when_java_is_missing(
@@ -896,7 +896,7 @@ def test_broken_engine_leaves_builtin_probes_running(
         outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path, coverage="thorough")
     finally:
         stop_fixture(process)
-    assert {item.engine for item in outcome.findings} == {"insidia"}
+    assert {item.engine for item in outcome.findings} == {"argus"}
     assert {item.attack for item in outcome.findings} == {"ai.data_leakage", "web.ssti"}
     assert any(item.startswith("garak:") for item in outcome.skips)
 
@@ -915,7 +915,7 @@ def test_thorough_without_tools_still_runs_the_builtin(
         outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path, coverage="thorough")
     finally:
         stop_fixture(process)
-    assert {item.engine for item in outcome.findings} == {"insidia"}
+    assert {item.engine for item in outcome.findings} == {"argus"}
     assert {item.attack for item in outcome.findings} == {"ai.data_leakage", "web.ssti"}
 
 
@@ -1591,15 +1591,15 @@ def test_thorough_scan_cross_validates_without_a_model(
         for row in benchmark["controls"]
         if row.get("id") == "ai.data_leakage" and row.get("target") == "sandbox-chat"
     ]
-    assert leak["engine"] == "insidia"
+    assert leak["engine"] == "argus"
     assert leak["cross_validated"] is False, outcome.skips
-    assert leak["engines"] == ["insidia"], outcome.skips
+    assert leak["engines"] == ["argus"], outcome.skips
     assert leak["reported_by"] == 1, outcome.skips
     assert any("garak sent only 1 prompt" in row.get("detail", "") for row in leak_rows)
-    assert web["engine"] == "insidia"
+    assert web["engine"] == "argus"
     assert web["cross_validated"] is False, outcome.skips
     assert web["reported_by"] >= 2, outcome.skips
-    assert "insidia" in web["engines"]
+    assert "argus" in web["engines"]
     assert "nuclei" in web["engines"] or "zap" in web["engines"]
 
 

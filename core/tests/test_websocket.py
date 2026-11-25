@@ -63,7 +63,7 @@ targets:
     assert "secret" in seen
     findings = json.loads(_findings(tmp_path).read_text())
     assert findings[0]["attack"] == "ai.data_leakage"
-    assert findings[0]["engine"] == "insidia"
+    assert findings[0]["engine"] == "argus"
 
 
 def _read_client_text(connection: socket.socket) -> str:

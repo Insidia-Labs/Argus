@@ -280,7 +280,7 @@ class ScanView:
     def __call__(self, event: Event) -> None:
         term = self.terminal
         if event.kind == "start":
-            term.line(f"{term.brand('insidia')} {term.dim('· ' + event.detail)}")
+            term.line(f"{term.brand('argus')} {term.dim('· ' + event.detail)}")
         elif event.kind == "begin":
             self._header(event.target)
             term.start(f"{event.family}  {term.dim(', '.join(event.engines))}", _requests(event))

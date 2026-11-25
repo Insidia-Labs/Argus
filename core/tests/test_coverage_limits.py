@@ -359,7 +359,7 @@ def test_a_limited_relay_is_not_credited_for_a_pass(
         )
     err = capsys.readouterr().err
     line = _result_line(err, "ai.data_leakage", "pass")
-    assert "insidia" in line
+    assert "argus" in line
     assert "garak sent only 1 prompt" in line
     assert "insidia, garak" not in line
     runs = tmp_path / ".insidia" / "runs"
@@ -865,15 +865,15 @@ def test_zero_payload_counts_are_omitted_and_low_assurance_keeps_both() -> None:
 
     stream = io.StringIO()
     view = ScanView(Terminal(stream, animate=False, no_color=True))
-    view(Event("end", "tree", "deps.sca", ("insidia",), "fail", "", 0.0, probes=0))
-    view(Event("end", "tree", "code.secrets", ("insidia",), "pass", "", 0.0, probes=0))
-    view(Event("end", "bot", "ai.data_leakage", ("insidia",), "pass", "", 0.0, probes=0))
+    view(Event("end", "tree", "deps.sca", ("argus",), "fail", "", 0.0, probes=0))
+    view(Event("end", "tree", "code.secrets", ("argus",), "pass", "", 0.0, probes=0))
+    view(Event("end", "bot", "ai.data_leakage", ("argus",), "pass", "", 0.0, probes=0))
     view(
         Event(
             "end",
             "tree",
             "code.sast_sinks",
-            ("insidia",),
+            ("argus",),
             "fail",
             "",
             0.0,

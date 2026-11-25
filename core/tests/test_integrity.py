@@ -50,7 +50,7 @@ def test_a_failed_engine_keeps_the_other_engines_finding(
         entries: tuple[Capability, ...] | None = None,
     ) -> list[Capability]:
         del coverage, model_available, entries
-        chosen = [Capability(family, "insidia", f"insidia.{family}", 100, False, True)]
+        chosen = [Capability(family, "argus", f"argus.{family}", 100, False, True)]
         if family == "ai.data_leakage":
             chosen.append(Capability(family, "garak", "garak.ai.data_leakage", 50, False, True))
         return chosen
@@ -69,8 +69,8 @@ def test_a_failed_engine_keeps_the_other_engines_finding(
                     ProbeHit(
                         "app",
                         family,
-                        "insidia",
-                        f"insidia.{family}",
+                        "argus",
+                        f"argus.{family}",
                         "secret",
                         "high",
                         "high",
@@ -185,7 +185,7 @@ def test_a_later_transport_error_keeps_the_earlier_finding(
         raise ProbeError("target timed out")
 
     monkeypatch.setattr("argus.probes.exchange", fake_exchange)
-    adapter, spec = find("insidia.ai.data_leakage")
+    adapter, spec = find("argus.ai.data_leakage")
     attempt = run(
         adapter,
         spec,

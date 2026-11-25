@@ -1,4 +1,4 @@
-"""Find the latest GitHub release and reinstall Insidia from its verified wheel."""
+"""Find the latest GitHub release and reinstall Argus from its verified wheel."""
 
 from __future__ import annotations
 
@@ -137,7 +137,7 @@ def fetch_latest(timeout: float = 10.0) -> Release:
         LATEST_URL,
         headers={
             "Accept": "application/vnd.github+json",
-            "User-Agent": f"insidia/{__version__}",
+            "User-Agent": f"argus/{__version__}",
         },
     )
     try:
@@ -282,7 +282,7 @@ def _read_url(url: str, timeout: float = 60.0) -> bytes:
         url,
         headers={
             "Accept": "application/octet-stream",
-            "User-Agent": f"insidia/{__version__}",
+            "User-Agent": f"argus/{__version__}",
         },
     )
     try:
@@ -305,7 +305,7 @@ def upgrade(
     fetch: Callable[[str], bytes] = _read_url,
     cache: Path | None = None,
 ) -> tuple[dict[str, object], str]:
-    """Return the JSON document and the text line for `insidia upgrade`."""
+    """Return the JSON document and the text line for `argus upgrade`."""
     release = latest()
     current = parse_version(__version__)
     newest = parse_version(release.version)
@@ -319,11 +319,11 @@ def upgrade(
     if check or (not available and not force):
         if available:
             text = (
-                f"Insidia {release.version} is available (you have {__version__}). "
-                "Run insidia upgrade to install it."
+                f"Argus {release.version} is available (you have {__version__}). "
+                "Run argus upgrade to install it."
             )
         else:
-            text = f"Insidia {__version__} is the latest release."
+            text = f"Argus {__version__} is the latest release."
         document["upgraded"] = False
         return document, text
     how = installer()
@@ -333,16 +333,16 @@ def upgrade(
     document["installer"] = how
     document["wheel_sha256"] = hashlib.sha256(wheel.read_bytes()).hexdigest()
     if platform == "win32":
-        # Windows locks the running python.exe and insidia.exe, so the installer
+        # Windows locks the running python.exe and argus.exe, so the installer
         # cannot rebuild this environment until the process exits.
         document["upgraded"] = False
         document["command"] = shown
         return document, (
-            f"Insidia {release.version} is ready to install. Windows cannot replace "
-            f"Insidia while it runs, so run this after it exits:\n{shown}"
+            f"Argus {release.version} is ready to install. Windows cannot replace "
+            f"Argus while it runs, so run this after it exits:\n{shown}"
         )
     target = sys.stderr if output is None else output
-    print(f"Installing Insidia {release.version} with {how}.", file=target, flush=True)
+    print(f"Installing Argus {release.version} with {how}.", file=target, flush=True)
     try:
         finished = run(command, stdout=target, stderr=target, check=False)
     except OSError as exc:
@@ -350,4 +350,4 @@ def upgrade(
     if finished.returncode != 0:
         raise CliError(f"{how} exited with code {finished.returncode}. Retry by hand with: {shown}")
     document["upgraded"] = True
-    return document, f"Upgraded Insidia {__version__} to {release.version}. {release.url}"
+    return document, f"Upgraded Argus {__version__} to {release.version}. {release.url}"

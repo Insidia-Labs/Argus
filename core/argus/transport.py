@@ -29,7 +29,7 @@ _REDIRECTS = frozenset({301, 302, 303, 307, 308})
 
 Budget = dict[str, tuple["RateLimiter", threading.Semaphore]]
 _budget: contextvars.ContextVar[Budget | None] = contextvars.ContextVar(
-    "insidia_budget", default=None
+    "argus_budget", default=None
 )
 
 
@@ -164,7 +164,7 @@ def _app_answer(target: Target, missing: HttpStatus, scope: tuple[ScopeHost, ...
     if target.url is None:
         raise ConfigError(f"{target.name} needs a url")
     parsed = urlparse(target.url)
-    missing_path = f"/insidia-no-such-route-{os.urandom(4).hex()}"
+    missing_path = f"/argus-no-such-route-{os.urandom(4).hex()}"
     probe = urlunparse(parsed._replace(path=missing_path, query=""))
     try:
         status, _headers, body = fetch(probe, scope, headers=dict(target.headers))

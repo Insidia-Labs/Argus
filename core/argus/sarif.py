@@ -62,12 +62,12 @@ def _relative_endpoint_uri(target: str, endpoint: str) -> str:
     _method, separator, rest = text.partition(" ")
     url = rest if separator and "://" in rest else text
     if "://" not in url:
-        return f"insidia-endpoints/{_safe_part(target)}"
+        return f"argus-endpoints/{_safe_part(target)}"
     parsed = urlparse(url)
     host = _safe_part(parsed.netloc or "unknown")
     parts = [_safe_part(part) for part in parsed.path.split("/") if part not in {"", ".", ".."}]
     suffix = "/".join(parts) if parts else "root"
-    return f"insidia-endpoints/{host}/{suffix}"
+    return f"argus-endpoints/{host}/{suffix}"
 
 
 def _safe_part(value: str) -> str:
@@ -151,8 +151,8 @@ def _sarif_message(finding: Finding) -> str:
     return f"{title} ({finding.target})"
 
 
-_BANNER_RULE_ID = "insidia.infra.cve.banner"
-_LOW_RULE_ID = "insidia.low-assurance"
+_BANNER_RULE_ID = "argus.infra.cve.banner"
+_LOW_RULE_ID = "argus.low-assurance"
 
 
 def _sarif_banner_note(
@@ -168,7 +168,7 @@ def _sarif_banner_note(
         "level": "note",
         "message": {"text": mask(warning)},
         "properties": {
-            "engine": "insidia",
+            "engine": "argus",
             "severity": "info",
             "confidence": "low",
             "security-severity": "0.0",
@@ -294,7 +294,7 @@ def _sarif(
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "runs": [
             {
-                "tool": {"driver": {"name": "Insidia", "version": __version__, "rules": rules}},
+                "tool": {"driver": {"name": "Argus", "version": __version__, "rules": rules}},
                 "results": results,
                 "properties": properties,
             }

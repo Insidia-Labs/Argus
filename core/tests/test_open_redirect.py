@@ -136,7 +136,7 @@ def test_open_redirect_is_caught_without_following(
     assert code == 1
     assert benchmark["execution_status"] == "complete"
     assert found
-    assert found[0]["engine"] == "insidia"
+    assert found[0]["engine"] == "argus"
     assert "302 Location:" in str(found[0]["response"])
     assert _HOST in str(found[0]["response"])
     assert _HOST not in looked

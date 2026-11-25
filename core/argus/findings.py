@@ -139,7 +139,7 @@ def prepare_findings(findings: list[Finding]) -> list[Finding]:
 
 
 def score_finding(finding: Finding, non_prod: bool = False) -> Finding:
-    """Fill catalog text and the Insidia Risk Score. A second call keeps the first score."""
+    """Fill catalog text and the Argus Risk Score. A second call keeps the first score."""
     if finding.risk_factors:
         return finding
     control = control_for(finding.attack)

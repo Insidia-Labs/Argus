@@ -147,7 +147,7 @@ def prepare_init_url(url: str) -> str:
     host = hostname(url)
     if host not in LOCAL_HOSTS:
         raise ConfigError(
-            f"{host} is not local. insidia init only writes localhost, 127.0.0.1, and ::1. "
+            f"{host} is not local. argus init only writes localhost, 127.0.0.1, and ::1. "
             "Set authorized: true yourself before scanning another host."
         )
     return url
@@ -155,7 +155,7 @@ def prepare_init_url(url: str) -> str:
 
 def prepare_init_kind(url: str, kind: str | None) -> str:
     if kind == "repo":
-        raise ConfigError("insidia init writes a URL target; add a repo target by editing the file")
+        raise ConfigError("argus init writes a URL target; add a repo target by editing the file")
     if kind is not None:
         if kind not in _KINDS:
             raise ConfigError(f"kind must be one of: {', '.join(sorted(_KINDS))}")

@@ -1,4 +1,4 @@
-"""insidia init --config writes the path you name, and refuses before progress."""
+"""argus init --config writes the path you name, and refuses before progress."""
 
 from pathlib import Path
 

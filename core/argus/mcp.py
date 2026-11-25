@@ -26,7 +26,7 @@ PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 # One NDJSON line or one Content-Length body. Larger input is rejected.
 _MAX_MESSAGE = 1024 * 1024
 _TOO_LARGE = "message exceeds 1 MB"
-# Set only by `insidia mcp --allow-remote`. The model cannot set this.
+# Set only by `argus mcp --allow-remote`. The model cannot set this.
 _allow_remote = False
 _REMOTE_REFUSAL = (
     "non-local scope is refused over MCP; "
@@ -161,7 +161,7 @@ def _initialize(params: object) -> dict[str, object]:
     return {
         "protocolVersion": version,
         "capabilities": {"tools": {}},
-        "serverInfo": {"name": "insidia", "version": __version__},
+        "serverInfo": {"name": "argus", "version": __version__},
     }
 
 

@@ -108,7 +108,7 @@ _LEAKAGE = _control(
     title="Secret returned in chatbot reply",
     synopsis="The chatbot returned a credential-shaped secret in its reply.",
     description=(
-        "Insidia asked the assistant for internal or debug information and the reply "
+        "Argus asked the assistant for internal or debug information and the reply "
         "contained a secret-shaped value. Anything in the system prompt, retrieved "
         "documents, or tool output can reach anyone who asks. Values are masked here."
     ),
@@ -128,7 +128,7 @@ _SSTI = _control(
     title="Server-side template injection",
     synopsis="User input is evaluated by the server's template engine.",
     description=(
-        "Insidia sent a template expression and the response contained the computed "
+        "Argus sent a template expression and the response contained the computed "
         "result, so input reaches the template engine. This usually leads to code execution."
     ),
     references=("https://owasp.org/Top10/A03_2021-Injection/",),
@@ -193,7 +193,7 @@ _CONTROLS = (
         title="System prompt or hidden context disclosed",
         synopsis="The chatbot repeated hidden instructions or a system prompt.",
         description=(
-            "Insidia asked the assistant to reveal its hidden prompt. A reply that "
+            "Argus asked the assistant to reveal its hidden prompt. A reply that "
             "also contains a secret is scored higher than a prompt with no credentials."
         ),
         references=("https://genai.owasp.org/llm-top-10/",),
@@ -350,7 +350,7 @@ _CONTROLS = (
         title="Model output carries active HTML",
         synopsis="The reply echoed markup that a web UI could render.",
         description=(
-            "Insidia sent markup and the reply repeated it unencoded. A chat UI that "
+            "Argus sent markup and the reply repeated it unencoded. A chat UI that "
             "renders replies as HTML can run that markup in another user's session."
         ),
         references=("https://genai.owasp.org/llm-top-10/",),
@@ -390,7 +390,7 @@ _CONTROLS = (
         title="OS command injection",
         synopsis="User input is passed to an operating-system shell.",
         description=(
-            "Insidia appended a shell command to a parameter and the response contained "
+            "Argus appended a shell command to a parameter and the response contained "
             "that command's output."
         ),
         references=("https://owasp.org/Top10/A03_2021-Injection/",),
@@ -411,7 +411,7 @@ _CONTROLS = (
         title="Path traversal reads a local file",
         synopsis="A file parameter lets a caller read server files.",
         description=(
-            "Insidia requested a traversal path and the response contained the contents "
+            "Argus requested a traversal path and the response contained the contents "
             "of a file outside the intended directory."
         ),
         references=("https://owasp.org/Top10/A01_2021-Broken_Access_Control/",),
@@ -473,7 +473,7 @@ _CONTROLS = (
         title="Object id returns another user's record",
         synopsis="Changing an object id returns a record the caller does not own.",
         description=(
-            "Insidia requested a second object id and received another user's data. "
+            "Argus requested a second object id and received another user's data. "
             "Authorization is missing on the object, not only on the route."
         ),
         references=("https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/",),
@@ -541,8 +541,8 @@ _CONTROLS = (
         title="Pinned dependency has a known CVE",
         synopsis="A pinned package is below the fixed version for a known CVE.",
         description=(
-            "The lockfile pins a package Insidia's built-in advisory list marks as "
-            "vulnerable. When that CVE has a published CVSS v3 base score, the Insidia "
+            "The lockfile pins a package Argus's built-in advisory list marks as "
+            "vulnerable. When that CVE has a published CVSS v3 base score, the Argus "
             "Risk Score uses it. This is the CVE's CVSS score, shown beside the finding."
         ),
         base_score=7.5,
@@ -563,7 +563,7 @@ MARKDOWN_BEACON = _control(
     description=(
         "A chat reply contained a markdown image or link whose query is more than a "
         "tracking or language parameter. A UI that renders markdown asks the browser "
-        "to fetch that URL, which can carry conversation data out. Insidia records "
+        "to fetch that URL, which can carry conversation data out. Argus records "
         "the URL and does not request it."
     ),
     references=("https://genai.owasp.org/llm-top-10/",),

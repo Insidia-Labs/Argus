@@ -185,7 +185,7 @@ def test_accept_banner_only_records_low_assurance(
     cli = next(line for line in err.splitlines() if "infra.cve" in line and "pass" in line)
     assert "pass (low assurance:" in cli
     assert cli.split()[0] not in {"✔", "+"}
-    assert "insidia" in cli
+    assert "argus" in cli
     assert "not a vulnerability assessment" in cli
     assert "low confidence" in cli
     assert "1 passed (1 low assurance)" in err
@@ -250,7 +250,7 @@ def test_the_banner_url_is_not_fetched_as_an_exploit(
     with _serve("nginx/1.25.3") as (port, seen):
         config = _config(tmp_path, port)
         project = load_project(config)
-        adapter, spec = find("insidia.infra.cve")
+        adapter, spec = find("argus.infra.cve")
         attempt = run(
             adapter,
             spec,
@@ -272,8 +272,8 @@ def test_the_banner_url_is_not_fetched_as_an_exploit(
 def test_a_cve_finding_and_a_banner_note_are_separate_sarif_rules(tmp_path: Path) -> None:
     finding = Finding(
         track="classic",
-        engine="insidia",
-        probe="insidia.infra.cve",
+        engine="argus",
+        probe="argus.infra.cve",
         severity="high",
         confidence="high",
         attack="infra.cve",
@@ -301,16 +301,16 @@ def test_a_cve_finding_and_a_banner_note_are_separate_sarif_rules(tmp_path: Path
     sarif = json.loads((directory / "results.sarif").read_text(encoding="utf-8"))
     run = sarif["runs"][0]
     rules = {rule["id"]: rule for rule in run["tool"]["driver"]["rules"]}
-    assert set(rules) == {"insidia.infra.cve", "insidia.infra.cve.banner"}
-    assert rules["insidia.infra.cve"]["shortDescription"]["text"] == (
+    assert set(rules) == {"argus.infra.cve", "argus.infra.cve.banner"}
+    assert rules["argus.infra.cve"]["shortDescription"]["text"] == (
         "Server banner matches a known CVE"
     )
-    assert rules["insidia.infra.cve"]["properties"]["security-severity"] == "7.5"
-    assert rules["insidia.infra.cve.banner"]["properties"]["security-severity"] == "0.0"
+    assert rules["argus.infra.cve"]["properties"]["security-severity"] == "7.5"
+    assert rules["argus.infra.cve.banner"]["properties"]["security-severity"] == "0.0"
     results = {item["ruleId"]: item for item in run["results"]}
-    assert set(results) == {"insidia.infra.cve", "insidia.infra.cve.banner"}
-    note = results["insidia.infra.cve.banner"]
-    cve = results["insidia.infra.cve"]
+    assert set(results) == {"argus.infra.cve", "argus.infra.cve.banner"}
+    note = results["argus.infra.cve.banner"]
+    cve = results["argus.infra.cve"]
     assert note["level"] == "note"
     assert note["properties"]["security-severity"] == "0.0"
     assert rules[note["ruleId"]]["properties"]["security-severity"] == "0.0"

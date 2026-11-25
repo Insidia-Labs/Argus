@@ -1,4 +1,4 @@
-"""Built-in AI checks catch real leaks, not only Insidia's own planted strings."""
+"""Built-in AI checks catch real leaks, not only Argus's own planted strings."""
 
 import hashlib
 import json

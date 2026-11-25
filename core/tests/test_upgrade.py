@@ -175,7 +175,7 @@ def test_upgrade_installs_the_verified_wheel_not_a_git_tag(
     assert installed.endswith(f"insidia-{newer}-py3-none-any.whl")
     assert "git+" not in installed
     assert "@v" not in installed
-    assert f"Upgraded Insidia {__version__} to {newer}" in text
+    assert f"Upgraded Argus {__version__} to {newer}" in text
     assert Path(installed).read_bytes() == b"wheel-bytes"
 
 

@@ -77,11 +77,11 @@ def test_live_line_counts_requests() -> None:
     limiter = RateLimiter(1000)
     stream = io.StringIO()
     view = ScanView(Terminal(stream, animate=True, no_color=True))
-    view(Event("begin", "app", "web.cmdi", ("insidia",), sent=lambda: limiter.sent))
+    view(Event("begin", "app", "web.cmdi", ("argus",), sent=lambda: limiter.sent))
     for _ in range(3):
         limiter.wait()
     time.sleep(0.3)
-    view(Event("end", "app", "web.cmdi", ("insidia",), "pass"))
+    view(Event("end", "app", "web.cmdi", ("argus",), "pass"))
     assert "3 requests" in stream.getvalue()
 
 
@@ -121,7 +121,7 @@ def _accept_and_hold() -> Iterator[int]:
 
 def _attempt(app: Target, family: str, root: Path) -> Attempt:
     project = Project(root / "insidia.yaml", 1, "L1", "standard", SCOPE, (app,), None, None)
-    adapter, spec = find(f"insidia.{family}")
+    adapter, spec = find(f"argus.{family}")
     return run(adapter, spec, app, project, root, get_policy("L1").control(family))
 
 

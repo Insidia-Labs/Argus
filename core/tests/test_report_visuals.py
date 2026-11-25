@@ -103,7 +103,7 @@ def test_generated_report_separates_check_totals_from_framework_items(tmp_path: 
     html = (directory / "report.html").read_text()
     assert "Checks tested: 2 of 3; not tested: 1" in html
     assert "1 / 10 items tested" in html
-    assert "Insidia ran 2 of 3 checks" in html
+    assert "Argus ran 2 of 3 checks" in html
     assert 'id="check-filter-nt"' in html
     assert 'id="framework-filter-nt"' in html
     from argus.report_script import REPORT_SCRIPT
@@ -208,4 +208,4 @@ def test_footer_links_every_run_artifact_and_exposes_the_rerun_command(tmp_path:
     }
     assert all((directory / name).is_file() for name in links)
     assert "Repeat this scan" in footer
-    assert "insidia rerun footer-example" in footer
+    assert "argus rerun footer-example" in footer

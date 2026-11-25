@@ -1,6 +1,6 @@
 """Scope checks on the address a connection uses, and a proxy for engines.
 
-Insidia's own client dials an address returned for the hostname, then checks
+Argus's own client dials an address returned for the hostname, then checks
 the socket peer. It does not dial the name. On the default localhost scope
 every address must be loopback, so a hosts-file or DNS answer that includes
 any other address is refused. For an authorized host, confine() records the
@@ -96,12 +96,12 @@ class Gate:
         self.pins = pinned
 
     def allow_internal(self, host: str, port: int) -> None:
-        """Let engines reach Insidia's own relay. The address must be loopback."""
+        """Let engines reach Argus's own relay. The address must be loopback."""
         self._internal.add((host.lower(), port))
 
     def start(self) -> None:
         server = _ProxyServer(self)
-        thread = threading.Thread(target=server.serve_forever, name="insidia-egress", daemon=True)
+        thread = threading.Thread(target=server.serve_forever, name="argus-egress", daemon=True)
         thread.start()
         self._server = server
         self._thread = thread

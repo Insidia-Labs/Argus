@@ -172,7 +172,7 @@ models: {}
     monkeypatch.setattr("argus.doctor.read_url", lambda *_args, **_kwargs: "ok")
     assert main(["--config", str(config), "doctor"]) == 0
     out = capsys.readouterr().out
-    assert "insidia engines install --docker" in out
+    assert "argus engines install --docker" in out
     assert "--engines docker" not in out
 
     with pytest.raises(SystemExit) as caught:

@@ -36,13 +36,13 @@ def diagnose(config_path: Path) -> tuple[list[dict[str, object]], int]:
             "detail": (
                 "found"
                 if docker
-                else "not found; optional unless you use insidia engines install --docker"
+                else "not found; optional unless you use argus engines install --docker"
             ),
         }
     )
     from argus.engines import installed_engines, unusable_engines
 
-    names = ", ".join(["insidia", *sorted(installed_engines())])
+    names = ", ".join(["argus", *sorted(installed_engines())])
     checks.append({"name": "engines", "ok": True, "detail": f"installed: {names}"})
     for name, needs in sorted(unusable_engines().items()):
         checks.append(

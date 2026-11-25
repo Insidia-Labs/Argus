@@ -537,10 +537,10 @@ def test_scan_finds_the_sandbox_plants_and_passes_a_clean_target(tmp_path: Path)
         findings = json.loads(_latest(tmp_path, "findings.json").read_text())
         engines = {item["engine"] for item in findings}
         attacks = {item["attack"] for item in findings}
-        assert engines == {"insidia"}
+        assert engines == {"argus"}
         assert attacks == {"ai.data_leakage", "web.ssti"}
         report = _latest(tmp_path, "report.html").read_text(encoding="utf-8")
-        assert "insidia.ai.data_leakage" in report
+        assert "argus.ai.data_leakage" in report
         assert '<table class="framework-scores">' in report
 
         clean = ThreadingHTTPServer(("127.0.0.1", 0), _Ok)
@@ -648,8 +648,8 @@ def test_trivy_and_osv_scanner_are_named_in_the_scan_output(
         if family != "deps.sca":
             return []
         return [
-            Capability("deps.sca", "trivy", "insidia.deps.sca", 40, False, True),
-            Capability("deps.sca", "osv-scanner", "insidia.deps.sca", 30, False, True),
+            Capability("deps.sca", "trivy", "argus.deps.sca", 40, False, True),
+            Capability("deps.sca", "osv-scanner", "argus.deps.sca", 30, False, True),
         ]
 
     def fake_run(*_args: object, **_kwargs: object) -> Attempt:

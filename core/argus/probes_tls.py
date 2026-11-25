@@ -27,7 +27,7 @@ def _paired_tls(
     except ProbeError:
         planted = ""
     if ORACLES["infra.tls"]("proto", planted, target) is not None:
-        return [EngineHit("insidia-tls", "proto", planted, planted)], "", ""
+        return [EngineHit("argus-tls", "proto", planted, planted)], "", ""
     if target.url is None:
         raise ConfigError(f"{target.name} needs a url")
     parsed = urlparse(target.url)
@@ -47,7 +47,7 @@ def _paired_tls(
     if not accepted:
         return [], "", ""
     evidence = f"{parsed.hostname}:{port} accepted {' and '.join(accepted)}"
-    return [EngineHit("insidia-tls", "handshake", evidence, evidence)], "", ""
+    return [EngineHit("argus-tls", "handshake", evidence, evidence)], "", ""
 
 
 _CLIENT_TLS_GAP = "this machine's OpenSSL cannot offer TLS 1.0 or 1.1"

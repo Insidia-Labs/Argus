@@ -1,6 +1,6 @@
 """Score scan controls against the four OWASP framework maps, and score one finding.
 
-The per-finding number is the Insidia Risk Score. It uses CVSS-style bands and is
+The per-finding number is the Argus Risk Score. It uses CVSS-style bands and is
 deterministic. It is not a CVSS vector. SCA findings that name a CVE in the built-in
 list use that CVE's published CVSS v3 base score instead of the control's base.
 """
@@ -234,7 +234,7 @@ def risk_assessment(
     engine_count: int,
     non_prod: bool = False,
 ) -> tuple[str, float, tuple[str, ...], tuple[str, ...]]:
-    """Return severity, Insidia Risk Score, explainers, and CVE ids.
+    """Return severity, Argus Risk Score, explainers, and CVE ids.
 
     Modifiers run in a fixed order: family adjustment, medium confidence, the
     live-credential floor, an exfil URL, then a second engine. A non-prod

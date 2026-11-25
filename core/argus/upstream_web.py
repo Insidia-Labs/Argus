@@ -250,10 +250,10 @@ def _nuclei_yaml(path: str) -> str:
     # is its own placeholder for the scoped origin. The payload stays encoded.
     # A matcher is required or nuclei writes no result.
     template = {
-        "id": "insidia-web-ssti",
+        "id": "argus-web-ssti",
         "info": {
-            "name": "insidia ssti",
-            "author": "insidia",
+            "name": "argus ssti",
+            "author": "argus",
             "severity": "high",
         },
         "http": [
@@ -278,7 +278,7 @@ def _zap_plan(url: str, workspace: Path, report: str) -> str:
         "env": {
             "contexts": [
                 {
-                    "name": "insidia",
+                    "name": "argus",
                     "urls": [url],
                 }
             ],

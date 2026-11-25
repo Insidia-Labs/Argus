@@ -358,7 +358,7 @@ def test_scan_does_not_follow_an_out_of_scope_redirect(
         del mode, model_available, entries
         if family != "web.ssti":
             return []
-        return [Capability(family, "insidia", spec.probe, spec.priority, False, True)]
+        return [Capability(family, "argus", spec.probe, spec.priority, False, True)]
 
     monkeypatch.setattr("argus.scan.select", only_ssti)
     with _http(_ok(evil)) as other:

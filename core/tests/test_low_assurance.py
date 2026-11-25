@@ -181,11 +181,11 @@ targets:
         if family != "code.secrets":
             return []
         chosen = [
-            Capability("code.secrets", "insidia", "insidia.code.secrets", 100, False, True)
+            Capability("code.secrets", "argus", "argus.code.secrets", 100, False, True)
         ]
         if limited:
             chosen.append(
-                Capability("code.secrets", "gitleaks", "insidia.code.secrets", 50, False, True)
+                Capability("code.secrets", "gitleaks", "argus.code.secrets", 50, False, True)
             )
         return chosen
 

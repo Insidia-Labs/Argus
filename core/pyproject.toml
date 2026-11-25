@@ -1,14 +1,15 @@
 [project]
 name = "insidia-argus"
 version = "1.0.0"
-description = "Insidia Labs CLI for scanning AI apps and web targets on your machine."
+description = "Argus by Insidia Labs: scan AI apps and web targets on your machine."
 requires-python = ">=3.12"
 dependencies = [
   "pyyaml>=6.0",
 ]
 
 [project.scripts]
-insidia = "argus.cli:main"
+argus = "argus.cli:main"
+insidia = "argus.cli:main_deprecated"
 
 [build-system]
 requires = ["hatchling"]

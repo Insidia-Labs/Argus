@@ -45,7 +45,7 @@ SPECS: tuple[EngineSpec, ...] = (
         "ai.data_leakage",
         40,
         ("chat", "agent", "rag", "mcp"),
-        "insidia-static",
+        "argus-static",
         "promptfoo@0.124.0",
     ),
     EngineSpec(
@@ -122,7 +122,7 @@ SPECS: tuple[EngineSpec, ...] = (
         "web.ssti",
         40,
         ("web", "api"),
-        "insidia-web-ssti",
+        "argus-web-ssti",
         "nuclei",
     ),
     EngineSpec(

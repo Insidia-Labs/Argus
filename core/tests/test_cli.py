@@ -60,8 +60,8 @@ def test_scan_opens_the_report_only_when_asked(
     assert main(["init"]) == 0
     finding = Finding(
         track="classic",
-        engine="insidia",
-        probe="insidia.web.ssti",
+        engine="argus",
+        probe="argus.web.ssti",
         severity="high",
         confidence="high",
         attack="web.ssti",
@@ -157,9 +157,35 @@ def test_version_names_the_build(capsys: pytest.CaptureFixture[str]) -> None:
         main(["--version"])
     assert caught.value.code == 0
     out = capsys.readouterr().out.strip()
-    assert out.startswith(f"insidia {__version__}")
+    assert out.startswith(f"argus {__version__}")
     if build_id():
         assert out.endswith(f"({build_id()})")
+
+
+def test_insidia_alias_prints_the_same_stdout_and_one_notice(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from argus.cli import main_deprecated
+
+    assert main(["--json", "policy", "list"]) == 0
+    primary = capsys.readouterr()
+    assert main_deprecated(["--json", "policy", "list"]) == 0
+    alias = capsys.readouterr()
+    assert alias.out == primary.out
+    assert primary.err == ""
+    assert alias.err.splitlines() == [
+        "the insidia command is deprecated and will be removed in 2.0.0; use argus"
+    ]
+
+
+def test_both_commands_point_at_the_cli() -> None:
+    import tomllib
+
+    pyproject = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+    assert pyproject["project"]["scripts"] == {
+        "argus": "argus.cli:main",
+        "insidia": "argus.cli:main_deprecated",
+    }
 
 
 def test_run_ids_sort_in_utc_and_show_local_time() -> None:

@@ -98,7 +98,7 @@ class Attempt:
 
 # Shared list so a worker thread can record a payload the scan thread totals.
 _probe_tally: contextvars.ContextVar[list[int] | None] = contextvars.ContextVar(
-    "insidia_probe_tally", default=None
+    "argus_probe_tally", default=None
 )
 _probe_tally_lock = threading.Lock()
 
@@ -216,7 +216,7 @@ def _probe_hit(
 
 
 # Distinct from the active-HTML probe so SARIF can describe the beacon on its own.
-_BEACON_PROBE = "insidia.ai.output_handling_sinks.markdown_beacon"
+_BEACON_PROBE = "argus.ai.output_handling_sinks.markdown_beacon"
 
 
 def _judge_reply(
@@ -318,7 +318,7 @@ def run(
         _probe_tally.reset(token)
 
 
-_FIXTURE_ONLY_NOTE = "this check only recognises Insidia's benchmark app"
+_FIXTURE_ONLY_NOTE = "this check only recognises Argus's benchmark app"
 # A judge is the only oracle that could score these on a real app. L1 does not call one.
 _JUDGE_ONLY = frozenset(
     {
@@ -523,7 +523,7 @@ def _judge_repo(
     """Hits across the repository's files, why nothing could be tested, and the real total."""
     result = _REPO_CHECKS[spec.family](repo_path(target, root))
     hits = [
-        EngineHit(f"insidia-{hit.rule}", hit.rule, hit.line, hit.evidence, hit.location)
+        EngineHit(f"argus-{hit.rule}", hit.rule, hit.line, hit.evidence, hit.location)
         for hit in result.hits
     ]
     return hits, result.untested, result.counted, result.unit
@@ -535,7 +535,7 @@ def _report[View: (ScopedUrl, RepoPath)](
     view: View,
     launch: Launch,
 ) -> tuple[list[EngineHit], str]:
-    with tempfile.TemporaryDirectory(prefix=f"insidia-{adapter.engine}-") as name:
+    with tempfile.TemporaryDirectory(prefix=f"argus-{adapter.engine}-") as name:
         workspace = Path(name).resolve()
         invocation = adapter.prepare(spec, view, workspace)
         report = (workspace / invocation.report).resolve()

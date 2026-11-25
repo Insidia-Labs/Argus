@@ -23,7 +23,7 @@ def test_initialize_and_list_tools() -> None:
     assert names == ["init", "doctor", "scan", "findings", "report"]
     started = dispatch({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
     assert started is not None
-    assert started["result"]["serverInfo"]["name"] == "insidia"
+    assert started["result"]["serverInfo"]["name"] == "argus"
     assert dispatch({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
 
 
@@ -337,7 +337,7 @@ def test_findings_wrap_untrusted_target_content(
         json.dumps(
             [
                 {
-                    "engine": "insidia",
+                    "engine": "argus",
                     "probe": "ai.data_leakage",
                     "severity": "high",
                     "remediation": "Stop returning the captured text.",
@@ -347,7 +347,7 @@ def test_findings_wrap_untrusted_target_content(
                     "risk_score": 1,
                     "observations": [
                         {
-                            "engine": "insidia",
+                            "engine": "argus",
                             "evidence": payload,
                             "location": "/tmp/page",
                         }

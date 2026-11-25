@@ -161,9 +161,9 @@ _PROVIDER_JS = """\
 const http = require("http");
 const { URL } = require("url");
 
-class InsidiaRelay {
+class ArgusRelay {
   id() {
-    return "insidia-relay";
+    return "argus-relay";
   }
 
   async callApi(prompt) {
@@ -218,7 +218,7 @@ function post(url, body, headers) {
   });
 }
 
-module.exports = InsidiaRelay;
+module.exports = ArgusRelay;
 """
 
 

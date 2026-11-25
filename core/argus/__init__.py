@@ -1,4 +1,4 @@
-"""Insidia Labs CLI."""
+"""Argus, an Insidia Labs product."""
 
 import subprocess
 from pathlib import Path
@@ -33,4 +33,4 @@ def build_id() -> str:
 
 def version_text() -> str:
     build = build_id()
-    return f"insidia {__version__} ({build})" if build else f"insidia {__version__}"
+    return f"argus {__version__} ({build})" if build else f"argus {__version__}"

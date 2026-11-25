@@ -257,7 +257,7 @@ def list_engines() -> list[dict[str, object]]:
         row: dict[str, object] = {
             "name": name,
             "license": license_name,
-            "installed": name == "insidia" or name in installed,
+            "installed": name == "argus" or name in installed,
             "version": version,
         }
         missing = missing_runtime(name)
@@ -693,7 +693,7 @@ def _mirrored_download_url(url: str) -> str:
 
 def _download(url: str, destination: Path) -> None:
     fetch_url = _mirrored_download_url(url)
-    request = urllib.request.Request(fetch_url, headers={"User-Agent": "insidia"})
+    request = urllib.request.Request(fetch_url, headers={"User-Agent": "argus"})
     handlers: list[urllib.request.BaseHandler] = [
         urllib.request.HTTPHandler(),
         urllib.request.HTTPSHandler(),

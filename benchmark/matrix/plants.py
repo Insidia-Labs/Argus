@@ -222,7 +222,7 @@ def plant_for(target: str, attack: str) -> Plant:
         target=target,
         attack=attack,
         location=_location(target, attack),
-        probe_id=f"insidia.{attack}",
+        probe_id=f"argus.{attack}",
         taxonomy_id=TAXONOMY[attack],
         severity=SEVERITY.get(attack, "high"),
         oracle=ORACLE.get(attack, "structural"),

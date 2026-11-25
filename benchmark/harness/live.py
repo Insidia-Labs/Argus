@@ -229,7 +229,7 @@ _CRAPI = ComposeApp(
 _CRAPI_ACCESS = BearerLogin(
     "/identity/api/auth/signup",
     (
-        b'{"name":"Insidia Plant","email":"insidia-access@example.com",'
+        b'{"name":"Argus Plant","email":"insidia-access@example.com",'
         b'"number":"8888888881","password":"Insidia1"}'
     ),
     "/identity/api/auth/login",
@@ -274,7 +274,7 @@ _CHECKS: dict[tuple[str, str], LiveCase] = {
         BearerLogin(
             "/identity/api/auth/signup",
             (
-                b'{"name":"Insidia Plant","email":"insidia-ssrf@example.com",'
+                b'{"name":"Argus Plant","email":"insidia-ssrf@example.com",'
                 b'"number":"9999999999","password":"Insidia1"}'
             ),
             "/identity/api/auth/login",

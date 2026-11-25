@@ -125,11 +125,22 @@ def main(argv: list[str] | None = None) -> int:
         return 130
 
 
+def main_deprecated(argv: list[str] | None = None) -> int:
+    """The insidia command. Same as argus, with a notice on stderr so stdout stays parseable."""
+    _prepare_stdio()
+    print(
+        "the insidia command is deprecated and will be removed in 2.0.0; use argus",
+        file=sys.stderr,
+        flush=True,
+    )
+    return main(argv)
+
+
 def _parser() -> argparse.ArgumentParser:
     shared = argparse.ArgumentParser(add_help=False)
     _global_options(shared, after_command=True)
     parser = argparse.ArgumentParser(
-        prog="insidia",
+        prog="argus",
         description="Test an AI app and the API around it. Settings live in insidia.yaml.",
         epilog=_HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -315,9 +326,9 @@ def _add_upgrade(subcommands: _Subparsers, shared: argparse.ArgumentParser) -> N
     upgrade_parser = subcommands.add_parser(
         "upgrade",
         parents=[shared],
-        help="install the latest release with the tool that installed Insidia",
+        help="install the latest release with the tool that installed Argus",
         description=(
-            "Check GitHub for the latest release and reinstall Insidia from the "
+            "Check GitHub for the latest release and reinstall Argus from the "
             "published wheel after its SHA-256 matches the release checksum. "
             "Installed engines are kept."
         ),
@@ -353,7 +364,7 @@ def _init(args: argparse.Namespace) -> int:
         document["next"] = "Set targets.app.url to your app before you scan."
         text += (
             " Set targets.app.url to your app before you scan. "
-            "Example: insidia init --url http://127.0.0.1:PORT/path"
+            "Example: argus init --url http://127.0.0.1:PORT/path"
         )
     _emit(args.json, document, text)
     return 0

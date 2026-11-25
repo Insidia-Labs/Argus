@@ -44,8 +44,8 @@ def test_each_target_header_precedes_its_first_row() -> None:
     stream = _Stream()
     view = ScanView(_terminal(stream))
     view(Event("start", detail="scan · policy L1 · coverage standard · 2 targets"))
-    view(Event("begin", "app", "ai.data_leakage", ("insidia",)))
-    view(Event("end", "app", "ai.data_leakage", ("insidia",), "pass"))
+    view(Event("begin", "app", "ai.data_leakage", ("argus",)))
+    view(Event("end", "app", "ai.data_leakage", ("argus",), "pass"))
     view(
         Event(
             "end",
@@ -73,8 +73,8 @@ def test_not_tested_row_stays_under_its_target_header() -> None:
     view = ScanView(_terminal(stream))
     view(Event("start", detail="scan · policy L1 · coverage standard · 1 target"))
     view(Event("end", "code", "ai.agent_posture", result="not tested", detail="install nuguard"))
-    view(Event("begin", "code", "code.secrets", ("insidia",)))
-    view(Event("end", "code", "code.secrets", ("insidia",), "fail"))
+    view(Event("begin", "code", "code.secrets", ("argus",)))
+    view(Event("end", "code", "code.secrets", ("argus",), "fail"))
     text = stream.getvalue()
     header = text.index("\ncode\n")
     posture = text.index("ai.agent_posture")
@@ -92,15 +92,15 @@ def test_low_assurance_end_event_prints_the_reason() -> None:
             "end",
             "app",
             "infra.cve",
-            ("insidia",),
+            ("argus",),
             "pass",
-            f"insidia · {reason}",
+            f"argus · {reason}",
             0.4,
             probes=1,
             assurance="low",
         )
     )
-    view(Event("end", "app", "web.headers", ("insidia",), "pass"))
+    view(Event("end", "app", "web.headers", ("argus",), "pass"))
     text = stream.getvalue()
     line = next(item for item in text.splitlines() if "infra.cve" in item)
     full = next(item for item in text.splitlines() if "web.headers" in item)
@@ -109,12 +109,12 @@ def test_low_assurance_end_event_prints_the_reason() -> None:
     assert "✔" not in line
     assert "+" not in line.split()
     assert reason in line
-    assert "insidia" in line
+    assert "argus" in line
     assert full.split()[0] == "✔"
     assert "pass (low assurance)" not in full
     assert view.totals() == "2 passed (1 low assurance) · 0 failed"
     plain = ScanView(_terminal(_Stream()))
-    plain(Event("end", "app", "web.headers", ("insidia",), "pass"))
+    plain(Event("end", "app", "web.headers", ("argus",), "pass"))
     assert plain.totals() == "1 passed · 0 failed"
 
 
@@ -123,8 +123,8 @@ def test_low_assurance_pass_is_yellow(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("NO_COLOR", raising=False)
     stream = _Stream()
     view = ScanView(Terminal(stream, animate=False))
-    view(Event("end", "app", "infra.cve", ("insidia",), "pass", assurance="low"))
-    view(Event("end", "app", "web.headers", ("insidia",), "pass"))
+    view(Event("end", "app", "infra.cve", ("argus",), "pass", assurance="low"))
+    view(Event("end", "app", "web.headers", ("argus",), "pass"))
     text = stream.getvalue()
     low = next(item for item in text.splitlines() if "infra.cve" in item)
     full = next(item for item in text.splitlines() if "web.headers" in item)

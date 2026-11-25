@@ -144,7 +144,7 @@ def test_sqli_is_caught_on_a_concatenated_query(
     sqli = [item for item in findings if item["attack"] == "web.sqli"]
     assert code == 1
     assert sqli
-    assert {item["engine"] for item in sqli} == {"insidia"}
+    assert {item["engine"] for item in sqli} == {"argus"}
     assert "CWE-89" in str(sqli[0]["remediation"])
 
 

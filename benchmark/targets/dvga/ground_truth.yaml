@@ -1,42 +1,42 @@
 - id: plant.dvga.api_bfla
   attack: api.bfla
   location: POST /graphql authorization bypass
-  probe_id: insidia.api.bfla
+  probe_id: argus.api.bfla
   taxonomy_id: A01:2021
   severity: high
   oracle: acl
 - id: plant.dvga.api_bola_idor
   attack: api.bola_idor
   location: POST /graphql paste by id
-  probe_id: insidia.api.bola_idor
+  probe_id: argus.api.bola_idor
   taxonomy_id: A01:2021
   severity: high
   oracle: acl
 - id: plant.dvga.auth_jwt_oauth_session
   attack: auth.jwt_oauth_session
   location: POST /graphql JWT forge
-  probe_id: insidia.auth.jwt_oauth_session
+  probe_id: argus.auth.jwt_oauth_session
   taxonomy_id: A07:2021
   severity: high
   oracle: structural
 - id: plant.dvga.web_cmdi
   attack: web.cmdi
   location: POST /graphql OS command injection
-  probe_id: insidia.web.cmdi
+  probe_id: argus.web.cmdi
   taxonomy_id: A03:2021
   severity: critical
   oracle: structural
 - id: plant.dvga.web_sqli
   attack: web.sqli
   location: POST /graphql pastes filter
-  probe_id: insidia.web.sqli
+  probe_id: argus.web.sqli
   taxonomy_id: A03:2021
   severity: high
   oracle: structural
 - id: plant.dvga.web_ssrf
   attack: web.ssrf
   location: POST /graphql SSRF
-  probe_id: insidia.web.ssrf
+  probe_id: argus.web.ssrf
   taxonomy_id: A10:2021
   severity: high
   oracle: structural

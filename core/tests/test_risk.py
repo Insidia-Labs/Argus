@@ -1,4 +1,4 @@
-"""Insidia Risk Score: per-check severity, modifiers, sort order, SARIF."""
+"""Argus Risk Score: per-check severity, modifiers, sort order, SARIF."""
 
 import json
 from pathlib import Path
@@ -18,7 +18,7 @@ def _hit(
     response: str,
     severity: str = "high",
     confidence: str = "high",
-    engine: str = "insidia",
+    engine: str = "argus",
     location: str = "",
     evidence: str = "",
 ) -> ProbeHit:
@@ -26,7 +26,7 @@ def _hit(
         "app",
         family,
         engine,
-        f"insidia.{family}",
+        f"argus.{family}",
         response,
         severity,
         confidence,
@@ -148,8 +148,8 @@ def test_an_unknown_severity_stays_unspecified_and_a_missing_family_falls_back()
     missing = score_finding(
         Finding(
             track="classic",
-            engine="insidia",
-            probe="insidia.web.not_a_real_check",
+            engine="argus",
+            probe="argus.web.not_a_real_check",
             severity="high",
             confidence="high",
             attack="web.not_a_real_check",

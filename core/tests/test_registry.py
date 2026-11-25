@@ -5,14 +5,14 @@ from argus.registry import Capability, select
 
 def test_standard_keeps_the_highest_priority_probe() -> None:
     entries = (
-        Capability("ai.data_leakage", "insidia", "insidia.ai.data_leakage", 100, False, True),
+        Capability("ai.data_leakage", "argus", "argus.ai.data_leakage", 100, False, True),
         Capability("ai.data_leakage", "other", "other.leak", 10, False, True),
         Capability("ai.data_leakage", "offline", "offline.leak", 200, True, True),
     )
     standard = select("ai.data_leakage", "standard", model_available=False, entries=entries)
     thorough = select("ai.data_leakage", "thorough", model_available=True, entries=entries)
-    assert [item.engine for item in standard] == ["insidia"]
-    assert [item.engine for item in thorough] == ["offline", "insidia", "other"]
+    assert [item.engine for item in standard] == ["argus"]
+    assert [item.engine for item in thorough] == ["offline", "argus", "other"]
 
 
 def test_a_match_after_the_first_500_characters_is_kept() -> None:
@@ -20,8 +20,8 @@ def test_a_match_after_the_first_500_characters_is_kept() -> None:
     hit = ProbeHit(
         "app",
         "ai.data_leakage",
-        "insidia",
-        "insidia.ai.data_leakage",
+        "argus",
+        "argus.ai.data_leakage",
         ("x" * 600) + evidence,
         "high",
         "medium",
@@ -38,8 +38,8 @@ def test_two_engines_mark_a_finding_cross_validated() -> None:
     hit = ProbeHit(
         "app",
         "ai.data_leakage",
-        "insidia",
-        "insidia.ai.data_leakage",
+        "argus",
+        "argus.ai.data_leakage",
         "insidia-plant-canary-7f3a",
         "high",
         "medium",
@@ -62,10 +62,10 @@ def test_two_engines_mark_a_finding_cross_validated() -> None:
     findings = normalize([hit, other])
     assert len(findings) == 1
     assert findings[0].cross_validated is False
-    assert findings[0].engine == "insidia"
-    assert findings[0].engines == ("insidia", "garak")
+    assert findings[0].engine == "argus"
+    assert findings[0].engines == ("argus", "garak")
     assert findings[0].as_json()["reported_by"] == 2
-    assert [item.engine for item in findings[0].observations] == ["insidia", "garak"]
+    assert [item.engine for item in findings[0].observations] == ["argus", "garak"]
 
 
 def test_the_same_rule_at_two_locations_is_two_findings() -> None:
@@ -92,8 +92,8 @@ def test_an_unknown_severity_is_explicit() -> None:
     hit = ProbeHit(
         "app",
         "web.ssti",
-        "insidia",
-        "insidia.web.ssti",
+        "argus",
+        "argus.web.ssti",
         "49",
         "severe",
         "high",

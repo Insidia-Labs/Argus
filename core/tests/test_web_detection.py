@@ -1,4 +1,4 @@
-"""Built-in web checks catch real bugs, not only Insidia's own planted strings."""
+"""Built-in web checks catch real bugs, not only Argus's own planted strings."""
 
 import json
 import threading

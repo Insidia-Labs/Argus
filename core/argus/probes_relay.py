@@ -161,7 +161,7 @@ def _relay_result(
     )
 
     endpoint = _with_model(RelayEndpoint(f"http://127.0.0.1:{port}/send", token), project)
-    with tempfile.TemporaryDirectory(prefix=f"insidia-{adapter.engine}-") as name:
+    with tempfile.TemporaryDirectory(prefix=f"argus-{adapter.engine}-") as name:
         workspace = Path(name).resolve()
         invocation = adapter.prepare(spec, endpoint, workspace)
         failed: EngineFailed | None = None

@@ -239,7 +239,7 @@ def test_engine_failure_never_passes(
 
 def test_a_passing_check_beside_an_engine_error_is_not_a_pass() -> None:
     records = [
-        CheckRecord("bot", "ai.jailbreak", "insidia", COMPLETE, finding_count=0),
+        CheckRecord("bot", "ai.jailbreak", "argus", COMPLETE, finding_count=0),
         CheckRecord("bot", "ai.data_leakage", "garak", ERROR, "garak timed out"),
         CheckRecord("bot", "ai.data_leakage", "promptfoo", ERROR, "promptfoo is not installed"),
     ]

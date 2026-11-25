@@ -534,8 +534,8 @@ def test_scan_outputs_mask_passwords_headers_and_configured_secrets(
         hit = ProbeHit(
             "app",
             "ai.data_leakage",
-            "insidia",
-            "insidia.ai.data_leakage",
+            "argus",
+            "argus.ai.data_leakage",
             blob,
             "high",
             "high",

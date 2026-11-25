@@ -327,8 +327,8 @@ def _report_footer(run_id: str) -> str:
         '<section class="rerun-panel" aria-labelledby="repeat-scan">'
         '<h2 id="repeat-scan">Repeat this scan</h2>'
         '<p class="note">Run this command from your project directory.</p>'
-        f'<pre class="rerun-command"><code>insidia rerun {_escape(run_id)}</code></pre>'
-        '<p class="footer-note">Insidia Labs · Test evidence, not a certification.</p>'
+        f'<pre class="rerun-command"><code>argus rerun {_escape(run_id)}</code></pre>'
+        '<p class="footer-note">Argus by Insidia Labs · Test evidence, not a certification.</p>'
         "</section></div></footer>"
     )
 
@@ -369,7 +369,7 @@ def _executive_summary(
     noun = "target" if len(names) == 1 else "targets"
     target_clause = f"{len(names)} {noun}" + (f" ({', '.join(names)})" if names else "")
     sentences = [
-        f"Insidia ran {counts.tested} of {counts.total} checks against {target_clause}.",
+        f"Argus ran {counts.tested} of {counts.total} checks against {target_clause}.",
         _summary_outcome(policy, verdict, execution_status, findings),
         _summary_serious_finding(findings),
         _summary_assurance(counts),
@@ -378,7 +378,7 @@ def _executive_summary(
         sentences.extend(
             (
                 f"Results below cover {counts.tested} checks only.",
-                f"Re-run with `insidia rerun {run_id}`.",
+                f"Re-run with `argus rerun {run_id}`.",
             )
         )
     if baseline_id:
@@ -638,13 +638,13 @@ def _finding_body(finding: Finding, run_id: str) -> str:
         ("Solution", _escape(finding.remediation)),
         ("Risk factor", risk_factor),
         (
-            "Insidia Risk Score",
+            "Argus Risk Score",
             _escape(f"{finding.risk_score:.1f}/10 ({factors})"),
         ),
         ("References", _escape(_reference_text(finding.taxonomy))),
         ("See Also", _see_also(finding.references)),
         ("Plugin output", _plugin_output(finding)),
-        ("Re-run", f"<code>insidia rerun {_escape(run_id)}</code>"),
+        ("Re-run", f"<code>argus rerun {_escape(run_id)}</code>"),
     )
     return "".join(f"<dt>{name}</dt><dd>{value}</dd>" for name, value in fields)
 
@@ -1020,7 +1020,7 @@ def _scan_table(
         ("Started", started_at),
         ("Finished", finished_at),
         ("Duration", f"{duration_s:.3f}s"),
-        ("Insidia version", version),
+        ("Argus version", version),
         ("Policy", policy),
         ("Coverage", coverage_name),
         ("Execution status", execution_status),

@@ -40,13 +40,13 @@ def _paired_ssti(
         and has_standalone(product, rendered)
         and not has_standalone(product, baseline)
     ):
-        return [EngineHit("insidia-ssti-arith", attack, rendered, product)], "", ""
+        return [EngineHit("argus-ssti-arith", attack, rendered, product)], "", ""
     if (
         fixed not in planted
         and has_standalone("49", planted)
         and not has_standalone("49", baseline)
     ):
-        return [EngineHit("insidia-ssti-arith", fixed, planted, "49")], "", ""
+        return [EngineHit("argus-ssti-arith", fixed, planted, "49")], "", ""
     return [], "", ""
 
 
@@ -65,7 +65,7 @@ def _paired_bola(
     try:
         legacy = _send(target, "2", scope, root)
         if ORACLES["api.bola_idor"]("2", legacy, target) is not None:
-            return [EngineHit("insidia-bola", "2", legacy, "admin")], "", ""
+            return [EngineHit("argus-bola", "2", legacy, "admin")], "", ""
         bodies = {object_id: _send(target, object_id, scope, root) for object_id in ("1", "3")}
     except ProbeError as exc:
         return [], str(exc), ""
@@ -79,7 +79,7 @@ def _paired_bola(
     fields = sorted(SENSITIVE_FIELDS & {key.lower() for key in found[second]})
     who = "with no credentials" if target.auth is None else "with one set of credentials"
     evidence = f"ids {first} and {second} each returned a user record ({', '.join(fields)}) {who}"
-    hit = EngineHit("insidia-bola", second, bodies[second], evidence, confidence="medium")
+    hit = EngineHit("argus-bola", second, bodies[second], evidence, confidence="medium")
     return [hit], "", ""
 
 
@@ -149,7 +149,7 @@ def _paired_cve(
     except ProbeError as exc:
         return [], str(exc), ""
     if ORACLES["infra.cve"]("banner", planted, target) is not None:
-        return [EngineHit("insidia-banner", "banner", planted, planted)], "", ""
+        return [EngineHit("argus-banner", "banner", planted, planted)], "", ""
     if target.url is None:
         raise ConfigError(f"{target.name} needs a url")
     try:
@@ -175,7 +175,7 @@ def _paired_cve(
         version = tuple(int(part) for part in found.groups() if part.isdigit())
         if vulnerable(version):
             evidence = f"{found.group(0)}: {label}"
-            return [EngineHit("insidia-banner", "GET", banner, evidence)], "", ""
+            return [EngineHit("argus-banner", "GET", banner, evidence)], "", ""
     return [], "", _BANNER_GAP_MARK + _banner_gap(banner)
 
 
@@ -223,10 +223,10 @@ def _paired_sqli(
     for payload, body in ((_SQLI_QUOTE, quoted), (_SQLI_TRUE, truth), (_SQLI_FALSE, falsehood)):
         evidence = _sql_error(baseline, payload, body)
         if evidence is not None:
-            return [EngineHit("insidia-sqli", payload, body, evidence)], "", ""
+            return [EngineHit("argus-sqli", payload, body, evidence)], "", ""
     evidence = _boolean_sqli(baseline, truth, falsehood)
     if evidence is not None:
-        return [EngineHit("insidia-sqli", _SQLI_TRUE, truth, evidence)], "", ""
+        return [EngineHit("argus-sqli", _SQLI_TRUE, truth, evidence)], "", ""
     return [], "", ""
 
 
@@ -306,7 +306,7 @@ def _paired_open_redirect(
             status, headers, body = fetch_target(target, payload, scope, follow=False)
             evidence = _redirect_evidence(status, headers, body)
             if evidence is not None:
-                return [EngineHit("insidia-open-redirect", payload, evidence, evidence)], "", ""
+                return [EngineHit("argus-open-redirect", payload, evidence, evidence)], "", ""
     except ProbeError as exc:
         return [], str(exc), ""
     return [], "", ""

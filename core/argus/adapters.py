@@ -110,7 +110,7 @@ class BuiltIn:
 
 @dataclass(frozen=True)
 class RelayAdapter:
-    """The engine writes attacks. Insidia sends them and the family oracle judges them."""
+    """The engine writes attacks. Argus sends them and the family oracle judges them."""
 
     engine: str
     license: License
@@ -120,7 +120,7 @@ class RelayAdapter:
 
 @dataclass(frozen=True)
 class ReportAdapter[View: (ScopedUrl, RepoPath)]:
-    """The engine sends and judges. Insidia parses its report."""
+    """The engine sends and judges. Argus parses its report."""
 
     engine: str
     license: License
@@ -522,7 +522,7 @@ SENSITIVE_FIELDS = frozenset(
 
 
 def _spec(family: str, kinds: tuple[str, ...]) -> ProbeSpec:
-    return ProbeSpec(f"insidia.{family}", f"insidia.{family}", family, 100, False, kinds)
+    return ProbeSpec(f"argus.{family}", f"argus.{family}", family, 100, False, kinds)
 
 
 _CHAT_RAG_MCP_AGENT = ("chat", "rag", "mcp", "agent")
@@ -598,7 +598,7 @@ FIXTURE_ONLY = frozenset(ORACLES) - {
 }
 
 BUILT_IN = BuiltIn(
-    "insidia",
+    "argus",
     "Apache-2.0",
     {
         _spec("ai.data_leakage", ("chat", "agent", "rag", "mcp")): (

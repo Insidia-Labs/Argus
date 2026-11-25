@@ -126,7 +126,7 @@ _NON_SECRETS = frozenset(
 MIN_CONFIGURED_SECRET_LENGTH = 4
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _secrets: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar(
-    "insidia_secrets", default=()
+    "argus_secrets", default=()
 )
 
 

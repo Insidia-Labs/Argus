@@ -8,7 +8,7 @@ from argus.adapters import ADAPTERS
 from argus.errors import ConfigError
 
 KNOWN_ENGINES: tuple[tuple[str, str], ...] = (
-    ("insidia", "Apache-2.0"),
+    ("argus", "Apache-2.0"),
     ("garak", "Apache-2.0"),
     ("promptfoo", "MIT"),
     ("pyrit", "MIT"),
@@ -51,7 +51,7 @@ def capabilities() -> tuple[Capability, ...]:
             spec.probe,
             spec.priority,
             spec.requires_model,
-            adapter.engine == "insidia" or adapter.engine in installed,
+            adapter.engine == "argus" or adapter.engine in installed,
         )
         for adapter in ADAPTERS
         for spec in adapter.probes

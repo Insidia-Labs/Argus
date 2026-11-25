@@ -70,7 +70,7 @@ def _family(family: str) -> Disposition:
             "family",
             "fixture-only",
             "F08",
-            "Built-in oracle matches Insidia's benchmark app.",
+            "Built-in oracle matches Argus's benchmark app.",
         )
     if family in ORACLES:
         return Disposition(
