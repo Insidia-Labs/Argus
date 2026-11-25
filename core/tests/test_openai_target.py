@@ -29,7 +29,7 @@ def test_openai_chat_target_uses_the_message_selector(tmp_path: Path) -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     port = server.server_address[1]
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""
 version: 1
@@ -60,5 +60,5 @@ targets:
 
 
 def _findings(root: Path) -> Path:
-    runs = sorted((root / ".insidia" / "runs").iterdir())
+    runs = sorted((root / ".argus" / "runs").iterdir())
     return runs[-1] / "findings.json"

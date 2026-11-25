@@ -130,7 +130,7 @@ def _engine(name: str) -> Adapter:
 
 
 def _project() -> Project:
-    return Project(Path("insidia.yaml"), 1, "L1", "standard", LOCAL, (), None, None)
+    return Project(Path("argus.yaml"), 1, "L1", "standard", LOCAL, (), None, None)
 
 
 def _package(name: str) -> types.ModuleType:
@@ -893,7 +893,7 @@ def test_broken_engine_leaves_builtin_probes_running(
         _write(tmp_path, port)
         from argus.scan import execute
 
-        outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path, coverage="thorough")
+        outcome = execute(load_project(tmp_path / "argus.yaml"), tmp_path, coverage="thorough")
     finally:
         stop_fixture(process)
     assert {item.engine for item in outcome.findings} == {"argus"}
@@ -912,7 +912,7 @@ def test_thorough_without_tools_still_runs_the_builtin(
         _write(tmp_path, port)
         from argus.scan import execute
 
-        outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path, coverage="thorough")
+        outcome = execute(load_project(tmp_path / "argus.yaml"), tmp_path, coverage="thorough")
     finally:
         stop_fixture(process)
     assert {item.engine for item in outcome.findings} == {"argus"}
@@ -1579,7 +1579,7 @@ def test_thorough_scan_cross_validates_without_a_model(
         _write(tmp_path, port)
         from argus.scan import execute
 
-        outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path, coverage="thorough")
+        outcome = execute(load_project(tmp_path / "argus.yaml"), tmp_path, coverage="thorough")
     finally:
         stop_fixture(process)
     document = json.loads((outcome.run_dir / "findings.json").read_text())
@@ -1622,7 +1622,7 @@ def _wait(url: str) -> None:
 
 
 def _write(root: Path, port: int) -> None:
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         f"""
 version: 1
 policy: L1

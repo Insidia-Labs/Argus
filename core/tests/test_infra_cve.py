@@ -65,7 +65,7 @@ def _serve(server: str, powered_by: str = "") -> Iterator[tuple[int, list[str]]]
 
 def _config(tmp_path: Path, port: int, placeholder: bool = False) -> Path:
     query = '    query:\n      q: "{{payload}}"\n' if placeholder else ""
-    path = tmp_path / "insidia.yaml"
+    path = tmp_path / "argus.yaml"
     path.write_text(
         f"""\
 version: 1
@@ -100,7 +100,7 @@ def _scan(
         command.append("--quiet")
     command.extend(flags)
     code = main(command)
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(path for path in runs.iterdir() if path.is_dir() and not path.name.startswith("."))
     return code, latest
 

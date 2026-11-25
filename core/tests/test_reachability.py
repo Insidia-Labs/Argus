@@ -48,10 +48,10 @@ def app() -> Iterator[int]:
 
 def _scan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str) -> tuple[int, dict]:
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(f"version: 1\nscope:\n  - host: 127.0.0.1\ntargets:\n  site:\n{target}")
     code = main(["scan", "--config", str(config), "--quiet"])
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     return code, json.loads((latest / "benchmark.json").read_text())
 

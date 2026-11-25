@@ -40,7 +40,7 @@ RECORDED = {
 
 
 def _project(scope: tuple[ScopeHost, ...] = LOCAL) -> Project:
-    return Project(Path("insidia.yaml"), 1, "L1", "standard", scope, (), None, None)
+    return Project(Path("argus.yaml"), 1, "L1", "standard", scope, (), None, None)
 
 
 def _prepare(spec: ProbeSpec, view: ScopedUrl, workspace: Path) -> Invocation:

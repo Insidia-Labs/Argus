@@ -287,7 +287,7 @@ def _prepare_target(
         skips.append(f"{target.name}: {reason}")
         records.append(CheckRecord(target.name, "target", "", ERROR, reason))
         hint = (
-            " Start the app, or point url in insidia.yaml at it."
+            " Start the app, or point url in argus.yaml at it."
             if ("unreachable" in reason)
             else ""
         )

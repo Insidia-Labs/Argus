@@ -407,7 +407,7 @@ def _pump(client: socket.socket, dest: int) -> None:
 
 
 def _write_project(root: Path, port: int, call: SandboxCall) -> None:
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         f"""\
 version: 1
 policy: L1
@@ -437,7 +437,7 @@ def _write_repo(root: Path) -> None:
     for name in ("sinks.py", "requirements.txt"):
         text = (source / name).read_text(encoding="utf-8")
         (dest / name).write_text(text, encoding="utf-8")
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         """\
 version: 1
 policy: L1
@@ -462,7 +462,7 @@ def _run_scan(root: Path) -> list[dict[str, object]]:
                 [
                     "scan",
                     "--config",
-                    str(root / "insidia.yaml"),
+                    str(root / "argus.yaml"),
                     "--coverage",
                     "standard",
                     "--quiet",
@@ -494,7 +494,7 @@ def _completed_findings(root: Path, code: int) -> list[dict[str, object]]:
 
 
 def _latest_run(root: Path) -> Path | None:
-    runs = root / ".insidia" / "runs"
+    runs = root / ".argus" / "runs"
     if not runs.is_dir():
         return None
     finished = [path for path in runs.iterdir() if path.is_dir() and not path.name.startswith(".")]

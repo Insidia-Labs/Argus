@@ -75,7 +75,7 @@ def _scan_http(
         query = ""
         if method == "GET":
             query = '    query:\n      q: "{{payload}}"\n'
-        (root / "insidia.yaml").write_text(
+        (root / "argus.yaml").write_text(
             f"""\
 version: 1
 policy: L1
@@ -103,7 +103,7 @@ targets:
 def _scan_repo(root: Path) -> list[dict[str, object]]:
     root.mkdir(parents=True)
     shutil.copytree(_FIXED_REPO, root / "app")
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         """\
 version: 1
 policy: L1

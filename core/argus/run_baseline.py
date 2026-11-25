@@ -11,6 +11,7 @@ from typing import cast
 import yaml  # type: ignore[import-untyped]
 
 from argus.findings import Finding
+from argus.paths import CONFIG, LEGACY_CONFIG, legacy_runs_dir
 
 # new_run_id() is "{UTC second}-{6 hex}". Sorting those ids sorts runs across
 # seconds. The hex suffix does not order two runs that share a second.
@@ -38,9 +39,15 @@ def _select_baseline(
     rerun_of: str,
 ) -> tuple[str, Path | None]:
     """The run this one is compared with, and its directory when that directory is readable."""
+    legacy = legacy_runs_dir(runs.parent.parent)
     if rerun_of:
-        return rerun_of, _contained_child(runs, rerun_of)
+        found = _contained_child(runs, rerun_of)
+        if found is None and legacy is not None:
+            found = _contained_child(legacy, rerun_of)
+        return rerun_of, found
     earlier = _earlier_run_dirs(runs, run_id)
+    if legacy is not None:
+        earlier += _earlier_run_dirs(legacy, run_id)
     for path in earlier:
         manifest = _loose_object(path / "manifest.json")
         digest = manifest.get("config_digest") if manifest is not None else None
@@ -200,7 +207,9 @@ def _stored_target_names(directory: Path) -> frozenset[str]:
 
 
 def _yaml_target_names(directory: Path) -> tuple[str, ...] | None:
-    path = directory / "insidia.yaml"
+    path = directory / CONFIG
+    if not path.is_file():
+        path = directory / LEGACY_CONFIG
     if path.is_symlink() or not path.is_file():
         return None
     try:

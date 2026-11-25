@@ -83,7 +83,7 @@ def test_unauthorized_host_is_reported_before_confirmation() -> None:
 def test_scan_names_authorized_before_yes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1
@@ -114,7 +114,7 @@ targets:
 def test_authorized_remote_host_still_needs_yes(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1

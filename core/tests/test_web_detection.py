@@ -72,7 +72,7 @@ def test_planted_web_bugs(
     flavor, port = app
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
     base = f"http://127.0.0.1:{port}"
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""\
 version: 1
@@ -98,7 +98,7 @@ targets:
 """
     )
     main(["scan", "--config", str(config), "--quiet"])
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     run = max(runs.iterdir(), key=lambda path: path.name)
     findings = json.loads((run / "findings.json").read_text())
     found = {(item["target"], item["attack"]) for item in findings}

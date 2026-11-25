@@ -179,7 +179,7 @@ def test_report_sections_prioritize_findings(tmp_path: Path) -> None:
     manifest = json.loads((directory / "manifest.json").read_text())
     assert manifest["finished_at"]
     assert manifest["duration_s"] >= 0
-    assert manifest["insidia_version"].startswith("argus ")
+    assert manifest["argus_version"].startswith("argus ")
     assert "Security scan report: nova, shop" in html
     assert "127.0.0.1" in html
     footer = html.split("<footer>", 1)[1]
@@ -251,7 +251,7 @@ def test_clean_run_lists_engines_and_artefact_hashes(tmp_path: Path) -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        (tmp_path / "insidia.yaml").write_text(
+        (tmp_path / "argus.yaml").write_text(
             f"""\
 version: 1
 policy: L1
@@ -270,12 +270,12 @@ targets:
       concurrency: 1
 """
         )
-        assert main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--quiet"]) == 0
+        assert main(["scan", "--config", str(tmp_path / "argus.yaml"), "--quiet"]) == 0
     finally:
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
-    directory = next((tmp_path / ".insidia" / "runs").iterdir())
+    directory = next((tmp_path / ".argus" / "runs").iterdir())
     manifest = json.loads((directory / "manifest.json").read_text())
     benchmark = json.loads((directory / "benchmark.json").read_text())
     findings = json.loads((directory / "findings.json").read_text())
@@ -321,7 +321,7 @@ def test_configured_judge_is_labeled_unused_at_l1(
     from argus.config import load_project
     from argus.scan import _judge_name, execute
 
-    (tmp_path / "insidia.yaml").write_text(
+    (tmp_path / "argus.yaml").write_text(
         """\
 version: 1
 policy: L1
@@ -340,13 +340,13 @@ models:
 """
     )
     monkeypatch.setattr("argus.scan.select", lambda *_args, **_kwargs: [])
-    outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path)
+    outcome = execute(load_project(tmp_path / "argus.yaml"), tmp_path)
     manifest = json.loads((outcome.run_dir / "manifest.json").read_text())
     html = (outcome.run_dir / "report.html").read_text(encoding="utf-8")
     label = "qwen (configured, not used at L1)"
     assert _scan_cell(html, "models/judge") == label
     assert manifest["models"] == {"judge": label}
-    project = load_project(tmp_path / "insidia.yaml")
+    project = load_project(tmp_path / "argus.yaml")
     assert project.judge is not None
     unnamed = replace(project, judge=replace(project.judge, model=None))
     assert _judge_name(unnamed) == "openai-compatible (configured, not used at L1)"
@@ -1480,7 +1480,7 @@ def test_baseline_uses_digest_then_target_names_and_skips_dot_dirs(tmp_path: Pat
         config_digest=other_digest,
         targets=(("shop", "web", "http://127.0.0.1/"),),
     )
-    hidden = root / ".insidia" / "runs" / ".hidden"
+    hidden = root / ".argus" / "runs" / ".hidden"
     hidden.mkdir()
     (hidden / "manifest.json").write_text(json.dumps({"config_digest": digest}))
     (hidden / "findings.json").write_text(
@@ -1630,7 +1630,7 @@ def test_same_second_run_ids_follow_finish_order(tmp_path: Path) -> None:
 
 def test_still_open_without_first_seen_uses_the_baseline_run(tmp_path: Path) -> None:
     token = "ghp_" + ("d" * 36)
-    legacy = tmp_path / ".insidia" / "runs" / "legacy-run"
+    legacy = tmp_path / ".argus" / "runs" / "legacy-run"
     legacy.mkdir(parents=True)
     (legacy / "findings.json").write_text(
         json.dumps(

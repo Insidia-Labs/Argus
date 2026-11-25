@@ -38,7 +38,7 @@ def test_websocket_chat_leak_is_a_finding(tmp_path: Path) -> None:
 
     thread = threading.Thread(target=serve, daemon=True)
     thread.start()
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""
 version: 1
@@ -89,5 +89,5 @@ def _read_exact(connection: socket.socket, size: int) -> bytes:
 
 
 def _findings(root: Path) -> Path:
-    runs = sorted((root / ".insidia" / "runs").iterdir())
+    runs = sorted((root / ".argus" / "runs").iterdir())
     return runs[-1] / "findings.json"

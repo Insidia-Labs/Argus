@@ -38,7 +38,7 @@ models:
 def test_malformed_secret_ref_is_rejected_at_load(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _write(config, "INSIDIA_ATTACKER_KEY")
     with pytest.raises(ConfigError, match="secret_ref must look like env:NAME"):
         load_project(config)
@@ -48,7 +48,7 @@ def test_malformed_secret_ref_is_rejected_at_load(
 
 
 def test_unknown_provider_is_rejected_at_load(tmp_path: Path) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _write(config, "env:INSIDIA_ATTACKER_KEY", provider="openai")
     with pytest.raises(ConfigError, match="unknown model provider openai"):
         load_project(config)
@@ -57,7 +57,7 @@ def test_unknown_provider_is_rejected_at_load(tmp_path: Path) -> None:
 def test_insidia_cloud_fails_before_a_scan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1
@@ -100,7 +100,7 @@ def test_unset_model_secret_stops_the_scan_before_probes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.delenv("INSIDIA_ATTACKER_KEY", raising=False)
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _write(config, "env:INSIDIA_ATTACKER_KEY")
 
     def explode(*_args: object, **_kwargs: object) -> str:
@@ -118,7 +118,7 @@ def test_unset_model_secret_fails_doctor(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.delenv("INSIDIA_ATTACKER_KEY", raising=False)
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _write(config, "env:INSIDIA_ATTACKER_KEY")
     assert main(["--config", str(config), "--quiet", "doctor"]) == 2
     out = capsys.readouterr().out
@@ -131,7 +131,7 @@ def test_set_model_secret_is_not_a_config_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("INSIDIA_ATTACKER_KEY", "qa-dummy-not-a-key")
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _write(config, "env:INSIDIA_ATTACKER_KEY")
     project = load_project(config)
     assert project.attacker is not None
@@ -149,7 +149,7 @@ def test_out_of_scope_model_stops_the_scan_before_probes(
 ) -> None:
     monkeypatch.setenv("INSIDIA_JUDGE_KEY", "qa-dummy-not-a-key")
     monkeypatch.setenv("INSIDIA_ATTACKER_KEY", "qa-dummy-not-a-key")
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
 
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("probe")
@@ -185,7 +185,7 @@ models:
 
 
 def test_config_without_models_still_loads(tmp_path: Path) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1
@@ -262,7 +262,7 @@ def test_non_insidia_secret_ref_is_rejected_without_reading_the_value(
 
     monkeypatch.setattr("argus.scan.preflight", explode)
     monkeypatch.setattr("argus.transport.fetch", explode)
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _auth_config(config, f"env:{name}", host="qa-attacker.invalid")
     with pytest.raises(ConfigError, match=f"{name} cannot be used as a secret") as caught:
         load_project(config)
@@ -303,7 +303,7 @@ def test_insidia_auth_secret_is_accepted_and_sent(
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(
             f"""
 version: 1
@@ -347,7 +347,7 @@ def test_model_base_url_cannot_redirect_a_provider_key(
         raise AssertionError("connected")
 
     monkeypatch.setattr(socket, "create_connection", explode)
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _write(config, "env:OPENAI_API_KEY")
     text = config.read_text(encoding="utf-8").replace(
         "  - host: 127.0.0.1\n",
@@ -370,7 +370,7 @@ def test_model_base_url_cannot_redirect_a_provider_key(
 
 
 def test_load_project_reads_utf8_and_rejects_a_bad_byte(tmp_path: Path) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_bytes(
         """
 version: 1

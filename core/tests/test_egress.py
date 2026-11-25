@@ -157,7 +157,7 @@ def test_a_scan_refuses_localhost_before_contact(
     box = _box()
     with _http(box) as server:
         port = _port(server)
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(
             f"""
 version: 1

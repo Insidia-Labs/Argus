@@ -24,7 +24,7 @@ def _write_run(
     verdict: str,
     findings: list[dict[str, object]],
 ) -> None:
-    run = root / ".insidia" / "runs" / "20200101T000000Z"
+    run = root / ".argus" / "runs" / "20200101T000000Z"
     run.mkdir(parents=True)
     (run / "findings.json").write_text(json.dumps(findings), encoding="utf-8")
     (run / "benchmark.json").write_text(

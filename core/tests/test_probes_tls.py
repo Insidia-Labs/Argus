@@ -33,7 +33,7 @@ _LOCAL = (ScopeHost("127.0.0.1", False),)
 
 def _attempt(url: str, root: Path) -> Attempt:
     chosen = replace(target("web", url, method="GET"), timeout=2)
-    project = Project(root / "insidia.yaml", 1, "L1", "standard", _LOCAL, (chosen,), None, None)
+    project = Project(root / "argus.yaml", 1, "L1", "standard", _LOCAL, (chosen,), None, None)
     adapter, spec = find("argus.infra.tls")
     return run(
         adapter,

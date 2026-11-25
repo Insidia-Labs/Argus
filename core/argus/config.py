@@ -1,4 +1,4 @@
-"""Load and write insidia.yaml."""
+"""Load and write argus.yaml."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 import yaml  # type: ignore[import-untyped]
 
 from argus.errors import ConfigError
+from argus.paths import CONFIG
 from argus.scope import LOCAL_HOSTS, ScopeHost, hostname
 
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -115,9 +116,9 @@ class Project:
 
 
 def init_destination(path: Path) -> Path:
-    """File init will write. A directory means ``<directory>/insidia.yaml``."""
+    """File init will write. A directory means ``<directory>/argus.yaml``."""
     if path.is_dir():
-        return path / "insidia.yaml"
+        return path / CONFIG
     return path
 
 
@@ -209,15 +210,15 @@ def load_project(path: Path) -> Project:
     try:
         text = path.read_text(encoding="utf-8")
     except UnicodeError as exc:
-        raise ConfigError("insidia.yaml is not UTF-8") from exc
+        raise ConfigError(f"{path.name} is not UTF-8") from exc
     try:
         loaded = yaml.safe_load(text)
     except yaml.YAMLError as exc:
         mark = getattr(exc, "problem_mark", None)
         where = f" at line {mark.line + 1}" if mark is not None else ""
-        raise ConfigError(f"insidia.yaml could not be parsed{where}") from exc
-    document = _mapping(loaded, "insidia.yaml")
-    _unknown(document, _PROJECT_FIELDS, "insidia.yaml")
+        raise ConfigError(f"{path.name} could not be parsed{where}") from exc
+    document = _mapping(loaded, path.name)
+    _unknown(document, _PROJECT_FIELDS, path.name)
     version = document.get("version")
     if version != 1:
         raise ConfigError("version must be 1")

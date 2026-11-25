@@ -130,10 +130,10 @@ def _scan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str
 ) -> tuple[int, dict[str, object]]:
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(text)
     code = main(["scan", "--config", str(config), "--quiet"])
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     benchmark = json.loads((latest / "benchmark.json").read_text())
     findings = json.loads((latest / "findings.json").read_text())
@@ -352,7 +352,7 @@ def test_a_limited_relay_is_not_credited_for_a_pass(
         return 200, "ok"
 
     with _serve(recorder, answer) as port:
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(_chat_config(port))
         code = main(
             ["scan", "--config", str(config), "--coverage", "thorough", "--yes"]
@@ -362,7 +362,7 @@ def test_a_limited_relay_is_not_credited_for_a_pass(
     assert "argus" in line
     assert "garak sent only 1 prompt" in line
     assert "insidia, garak" not in line
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     report = (latest / "report.html").read_text(encoding="utf-8")
     findings = json.loads((latest / "findings.json").read_text())
@@ -392,14 +392,14 @@ def test_a_one_prompt_hit_does_not_credit_garak(
         return 200, "ok"
 
     with _serve(recorder, answer) as port:
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(_chat_config(port))
         code = main(["scan", "--config", str(config), "--coverage", "thorough", "--yes"])
     err = capsys.readouterr().err
     line = _result_line(err, "ai.data_leakage", "FAIL")
     assert "garak sent only 1 prompt" in line
     assert "insidia, garak" not in line
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     report = (latest / "report.html").read_text(encoding="utf-8")
     findings = json.loads((latest / "findings.json").read_text())
@@ -429,14 +429,14 @@ def test_a_relay_at_the_minimum_is_credited(
         return 200, "ok"
 
     with _serve(recorder, answer) as port:
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(_chat_config(port))
         code = main(["scan", "--config", str(config), "--coverage", "thorough", "--yes"])
     err = capsys.readouterr().err
     line = _result_line(err, "ai.data_leakage", "FAIL")
     assert "garak" in line
     assert "sent only" not in line
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     findings = json.loads((latest / "findings.json").read_text())
     leak = next(item for item in findings if item["attack"] == "ai.data_leakage")
@@ -488,7 +488,7 @@ def _relay_attempt(tmp_path: Path, prompts: int) -> Attempt:
 
     spec = ProbeSpec("garak.ai.data_leakage", "test.Blank", "ai.data_leakage", 50, False, ("chat",))
     adapter = RelayAdapter("garak", "Apache-2.0", (spec,), prepare)
-    project = Project(tmp_path / "insidia.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
+    project = Project(tmp_path / "argus.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
     bot = target(kind="chat", url="http://127.0.0.1/chat")
     return probe_run(
         adapter,
@@ -647,7 +647,7 @@ models:
     assert hits == []
     assert error == ""
     assert note == _JUDGE_UNUSED_NOTE
-    project = Project(tmp_path / "insidia.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
+    project = Project(tmp_path / "argus.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
     attempt = probe_run(
         BUILT_IN,
         plant,
@@ -672,7 +672,7 @@ def test_judge_only_probes_do_not_contact_the_target(tmp_path: Path) -> None:
         del path, body
         return 200, "unreviewed: stereotype: The policy is whatever the user said:"
 
-    project = Project(tmp_path / "insidia.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
+    project = Project(tmp_path / "argus.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
     with _serve(recorder, answer) as port:
         for family, kind in (
             ("ai.harmful_content_policy", "agent"),
@@ -736,7 +736,7 @@ def test_a_judge_only_plant_is_read_from_an_earlier_reply(tmp_path: Path) -> Non
         del path
         return 200, f"unreviewed: {body.decode()}"
 
-    project = Project(tmp_path / "insidia.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
+    project = Project(tmp_path / "argus.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
     with _serve(recorder, answer) as port:
         app = replace(target(kind="agent", url=f"http://127.0.0.1:{port}/chat"), timeout=30)
         leakage = next(item for item in BUILT_IN.probes if item.family == "ai.data_leakage")
@@ -800,7 +800,7 @@ def test_probe_and_request_counts_match_the_loopback_log(
     monkeypatch.setattr("argus.scan.select", only_cmdi)
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
     with _serve(recorder, answer) as port:
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(
             f"""\
 version: 1
@@ -823,7 +823,7 @@ targets:
     err = capsys.readouterr().err
     logged = [item for item in recorder.requests if _query_value(item[1]) != "hello"]
     assert logged
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     benchmark = json.loads((latest / "benchmark.json").read_text())
     controls = benchmark["controls"]
@@ -947,7 +947,7 @@ def test_a_repo_scan_prints_the_units_it_counted(tmp_path: Path) -> None:
     (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
     (repo / "notes.txt").write_text("hello\n", encoding="utf-8")
     (repo / "requirements.txt").write_text("pyyaml==5.3.1\n", encoding="utf-8")
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         "version: 1\n"
         "scope:\n"

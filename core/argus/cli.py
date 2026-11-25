@@ -22,16 +22,17 @@ from argus.doctor import diagnose
 from argus.engines import install, list_engines
 from argus.errors import CliError, ConfigError
 from argus.mcp import serve
+from argus.paths import CONFIG, LEGACY_CONFIG, default_config
 from argus.policy import POLICIES, get_policy
 from argus.run_artifacts import read_manifest
-from argus.runstore import latest_run, local_time, verdict_text
+from argus.runstore import find_run, latest_run, local_time, verdict_text
 from argus.scan import execute
 from argus.ui import InstallView, ScanView, Terminal
 from argus.upgrade import upgrade
 
 _HELP = """\
 global options, before or after the command:
-  --config PATH   file to read (default: insidia.yaml)
+  --config PATH   file to read (default: argus.yaml)
   --json          print a JSON object instead of text
   --yes           do not ask before scanning a host other than localhost, 127.0.0.1, or ::1
   --quiet, -q     print only the result
@@ -59,8 +60,8 @@ def _global_options(parser: argparse.ArgumentParser, after_command: bool) -> Non
     )
     parser.add_argument(
         "--config",
-        default=default("insidia.yaml"),
-        help="file to read (default: insidia.yaml)",
+        default=default(None),
+        help="file to read (default: argus.yaml)",
     )
     parser.add_argument(
         "--quiet",
@@ -141,7 +142,7 @@ def _parser() -> argparse.ArgumentParser:
     _global_options(shared, after_command=True)
     parser = argparse.ArgumentParser(
         prog="argus",
-        description="Test an AI app and the API around it. Settings live in insidia.yaml.",
+        description="Test an AI app and the API around it. Settings live in argus.yaml.",
         epilog=_HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -171,9 +172,9 @@ def _add_init(subcommands: _Subparsers, shared: argparse.ArgumentParser) -> None
     init = subcommands.add_parser(
         "init",
         parents=[shared],
-        help="write insidia.yaml in this directory",
+        help="write argus.yaml in this directory",
         description=(
-            "Write insidia.yaml in this directory. "
+            "Write argus.yaml in this directory. "
             "Pass --url to set targets.app.url. Refuses to overwrite an existing file."
         ),
     )
@@ -311,7 +312,7 @@ def _add_mcp(subcommands: _Subparsers, shared: argparse.ArgumentParser) -> None:
         help="serve local MCP tools on stdin and stdout",
         description=(
             "Serve local MCP tools on stdin and stdout. "
-            "The tools read insidia.yaml and do not take a URL. "
+            "The tools read argus.yaml and do not take a URL. "
             "A non-local scope runs only with --allow-remote or INSIDIA_MCP_ALLOW_REMOTE=1."
         ),
     )
@@ -565,9 +566,10 @@ def _rerun(args: argparse.Namespace) -> int:
     manifest = read_manifest(directory)
     if manifest is None:
         raise CliError(f"run {directory.name} has no manifest, so it cannot be rerun")
-    snapshot = directory / "insidia.yaml"
     files = manifest.get("files")
-    if not isinstance(files, dict) or "insidia.yaml" not in files or not snapshot.is_file():
+    name = LEGACY_CONFIG if isinstance(files, dict) and CONFIG not in files else CONFIG
+    snapshot = directory / name
+    if not isinstance(files, dict) or name not in files or not snapshot.is_file():
         raise CliError(
             f"run {directory.name} does not record its configuration, so it cannot be rerun"
         )
@@ -606,14 +608,16 @@ def _run(args: argparse.Namespace) -> int:
     handler = _COMMANDS.get(args.command)
     if handler is None:
         raise CliError(f"unknown command {args.command}")
+    if args.config is None:
+        args.config = str(default_config(Path.cwd()))
     return handler(args)
 
 
 def _run_dir(run_id: str | None, config: str) -> Path:
     root = Path(config).resolve().parent
     if run_id:
-        directory = root / ".insidia" / "runs" / run_id
-        if not directory.is_dir():
+        directory = find_run(root, run_id)
+        if directory is None:
             raise CliError(f"no run {run_id}")
         return directory
     latest = latest_run(root)

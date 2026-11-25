@@ -1,4 +1,4 @@
-"""Write one run directory under .insidia/runs."""
+"""Write one run directory under .argus/runs."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from pathlib import Path
 from argus import version_text
 from argus.errors import CliError
 from argus.findings import Finding, prepare_findings
+from argus.paths import CONFIG, LEGACY_STATE, STATE, runs_dir
 from argus.report_html import _render, _ReportData
 from argus.results import SCHEMA_VERSION, legacy_passed
 from argus.run_artifacts import (
@@ -100,7 +101,7 @@ def write_run(
     rate_limits: tuple[tuple[str, float, int], ...] = (),
     rerun_of: str = "",
 ) -> Path:
-    runs = root / ".insidia" / "runs"
+    runs = runs_dir(root)
     staging, directory = _claim_staging(runs, run_id)
     draft = _assembled(
         runs,
@@ -271,8 +272,8 @@ def _store_config(
 ) -> str:
     if config_text is None:
         return config_digest
-    (staging / "insidia.yaml").write_bytes(config_text)
-    names.append("insidia.yaml")
+    (staging / CONFIG).write_bytes(config_text)
+    names.append(CONFIG)
     return hashlib.sha256(config_text).hexdigest()
 
 
@@ -388,7 +389,7 @@ def _manifest_body(
         "started_at": started_at,
         "finished_at": finished_at,
         "duration_s": duration_s,
-        "insidia_version": version,
+        "argus_version": version,
         "policy": draft.policy,
         "execution_status": draft.execution_status,
         "policy_verdict": draft.verdict,
@@ -450,32 +451,45 @@ def verdict_text(
 
 
 def is_contained_run(root: Path, path: Path) -> bool:
-    """True when path is a real directory inside root/.insidia/runs."""
-
-    insidia = root / ".insidia"
-    runs = insidia / "runs"
-    if insidia.is_symlink() or runs.is_symlink() or path.is_symlink() or not path.is_dir():
+    """True when path is a real directory inside root/.argus/runs or root/.insidia/runs."""
+    if path.is_symlink() or not path.is_dir():
         return False
     try:
         resolved = path.resolve()
     except OSError:
         return False
-    return runs.resolve() in resolved.parents
+    for state in (root / STATE, root / LEGACY_STATE):
+        runs = state / "runs"
+        if state.is_symlink() or runs.is_symlink():
+            if runs in path.parents:
+                return False
+            continue
+        if runs.is_dir() and runs.resolve() in resolved.parents:
+            return True
+    return False
+
+
+def find_run(root: Path, run_id: str) -> Path | None:
+    """The run with this id. .argus wins when both directories hold it."""
+    for state in (STATE, LEGACY_STATE):
+        directory = root / state / "runs" / run_id
+        if is_contained_run(root, directory):
+            return directory
+    return None
 
 
 def latest_run(root: Path) -> Path | None:
-    insidia = root / ".insidia"
-    runs = insidia / "runs"
-    if insidia.is_symlink() or runs.is_symlink() or not runs.is_dir():
+    found: dict[str, Path] = {}
+    for state in (root / LEGACY_STATE, root / STATE):
+        runs = state / "runs"
+        if state.is_symlink() or runs.is_symlink() or not runs.is_dir():
+            continue
+        for path in runs.iterdir():
+            if not path.name.startswith(".") and is_contained_run(root, path):
+                found[path.name] = path
+    if not found:
         return None
-    names = sorted(
-        path.name
-        for path in runs.iterdir()
-        if not path.name.startswith(".") and is_contained_run(root, path)
-    )
-    if not names:
-        return None
-    return runs / names[-1]
+    return found[max(found)]
 
 
 def _engine_names(findings: list[Finding], engines: tuple[str, ...] | None) -> list[str]:

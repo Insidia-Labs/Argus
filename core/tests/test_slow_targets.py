@@ -62,7 +62,7 @@ def test_payloads_run_in_parallel_up_to_concurrency(slow: int, tmp_path: Path) -
 
 
 def test_timeout_must_be_in_range(tmp_path: Path) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         "version: 1\nscope:\n  - host: 127.0.0.1\ntargets:\n"
         "  app:\n    kind: web\n    url: http://127.0.0.1:1/\n    timeout: 0\n"
@@ -120,7 +120,7 @@ def _accept_and_hold() -> Iterator[int]:
 
 
 def _attempt(app: Target, family: str, root: Path) -> Attempt:
-    project = Project(root / "insidia.yaml", 1, "L1", "standard", SCOPE, (app,), None, None)
+    project = Project(root / "argus.yaml", 1, "L1", "standard", SCOPE, (app,), None, None)
     adapter, spec = find(f"argus.{family}")
     return run(adapter, spec, app, project, root, get_policy("L1").control(family))
 

@@ -366,7 +366,7 @@ def test_scan_does_not_follow_an_out_of_scope_redirect(
         location = f"http://out-of-scope.invalid:{other_port}/secret"
         with _http(_redirect(origin, location)) as server:
             port = _port(server)
-            config = tmp_path / "insidia.yaml"
+            config = tmp_path / "argus.yaml"
             config.write_text(
                 f"""
 version: 1
@@ -422,7 +422,7 @@ def test_in_scope_model_host_is_not_called(
     (source / "main.py").write_text("print('hello')\n", encoding="utf-8")
     with _http(_ok(hits)) as server:
         port = _port(server)
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(
             f"""
 version: 1

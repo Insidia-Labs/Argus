@@ -78,7 +78,7 @@ def _scan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, port: int
 ) -> tuple[int, list[dict[str, object]], dict[str, object]]:
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""\
 version: 1
@@ -94,7 +94,7 @@ targets:
 """
     )
     code = main(["scan", "--config", str(config), "--quiet"])
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     findings = json.loads((latest / "findings.json").read_text())
     benchmark = json.loads((latest / "benchmark.json").read_text())

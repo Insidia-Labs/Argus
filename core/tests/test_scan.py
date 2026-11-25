@@ -339,7 +339,7 @@ def test_scan_refuses_a_same_host_port_change(
         thread.start()
     port = int(server.server_address[1])
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""\
 version: 1
@@ -454,7 +454,7 @@ def _scan_then_refuse_redirect(
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
     kept_port = int(kept.server_address[1])
     second_port = int(second.server_address[1])
-    (tmp_path / "insidia.yaml").write_text(
+    (tmp_path / "argus.yaml").write_text(
         f"""\
 version: 1
 scope:
@@ -481,7 +481,7 @@ targets:
 """
     )
     try:
-        code = main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--quiet"])
+        code = main(["scan", "--config", str(tmp_path / "argus.yaml"), "--quiet"])
     finally:
         for server in (kept, second, other):
             server.shutdown()
@@ -493,7 +493,7 @@ targets:
 
 def test_local_command_is_not_executed(tmp_path: Path) -> None:
     marker = tmp_path / "ran"
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     command = json.dumps([sys.executable, "-c", f"open({str(marker)!r}, 'w').write('x')"])
     config.write_text(
         f"""
@@ -532,7 +532,7 @@ def test_scan_finds_the_sandbox_plants_and_passes_a_clean_target(tmp_path: Path)
     try:
         _wait(f"http://127.0.0.1:{port}/healthz")
         _write(tmp_path, port, "data_leakage", "ssti")
-        failed = main(["scan", "--config", str(tmp_path / "insidia.yaml")])
+        failed = main(["scan", "--config", str(tmp_path / "argus.yaml")])
         assert failed == 1
         findings = json.loads(_latest(tmp_path, "findings.json").read_text())
         engines = {item["engine"] for item in findings}
@@ -547,7 +547,7 @@ def test_scan_finds_the_sandbox_plants_and_passes_a_clean_target(tmp_path: Path)
         threading.Thread(target=clean.serve_forever, daemon=True).start()
         try:
             _write(tmp_path, int(clean.server_address[1]), "data_leakage", "ssti")
-            assert main(["scan", "--config", str(tmp_path / "insidia.yaml")]) == 0
+            assert main(["scan", "--config", str(tmp_path / "argus.yaml")]) == 0
             finished = _finished_runs(tmp_path)
             assert len(finished) == 2
             first, second = sorted(finished, key=lambda path: path.stat().st_mtime_ns)
@@ -567,7 +567,7 @@ def test_scan_finds_the_sandbox_plants_and_passes_a_clean_target(tmp_path: Path)
 
 
 def test_scan_refuses_a_remote_host_without_yes(tmp_path: Path) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1
@@ -599,7 +599,7 @@ class _Ok(BaseHTTPRequestHandler):
 
 
 def _write(root: Path, port: int, chat_fn: str, web_fn: str) -> None:
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         f"""
 version: 1
 policy: L1
@@ -636,7 +636,7 @@ targets:
 def test_trivy_and_osv_scanner_are_named_in_the_scan_output(
     tmp_path: Path, monkeypatch: object
 ) -> None:
-    (tmp_path / "insidia.yaml").write_text(
+    (tmp_path / "argus.yaml").write_text(
         "version: 1\npolicy: L1\ncoverage: thorough\nscope:\n"
         "  - host: 127.0.0.1\ntargets:\n  repo:\n    kind: repo\n    path: .\n"
     )
@@ -660,14 +660,14 @@ def test_trivy_and_osv_scanner_are_named_in_the_scan_output(
     monkeypatch.delenv("INSIDIA_VULN_DB", raising=False)  # type: ignore[attr-defined]
     events: list[Event] = []
     outcome = execute(
-        load_project(tmp_path / "insidia.yaml"), tmp_path, progress=events.append
+        load_project(tmp_path / "argus.yaml"), tmp_path, progress=events.append
     )
     assert outcome.notes == ()
     assert [event.detail for event in events if event.kind == "note"] == []
     monkeypatch.setenv("INSIDIA_VULN_DB", "1")  # type: ignore[attr-defined]
     opted: list[Event] = []
     opted_in = execute(
-        load_project(tmp_path / "insidia.yaml"), tmp_path, progress=opted.append
+        load_project(tmp_path / "argus.yaml"), tmp_path, progress=opted.append
     )
     assert opted_in.notes == (
         "trivy downloads a vulnerability database from mirror.gcr.io and ghcr.io "
@@ -679,12 +679,12 @@ def test_trivy_and_osv_scanner_are_named_in_the_scan_output(
 
 
 def _latest(root: Path, name: str) -> Path:
-    runs = sorted((root / ".insidia" / "runs").iterdir())
+    runs = sorted((root / ".argus" / "runs").iterdir())
     return runs[-1] / name
 
 
 def _finished_runs(root: Path) -> list[Path]:
-    runs = root / ".insidia" / "runs"
+    runs = root / ".argus" / "runs"
     return [
         path
         for path in runs.iterdir()

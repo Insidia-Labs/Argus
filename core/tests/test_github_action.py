@@ -48,9 +48,7 @@ def test_empty_version_is_rejected_before_the_scan() -> None:
                 assert script.index("non-empty") < script.index("uv tool install")
     assert saw_rejection
 
-    install = next(
-        step for step in _steps(document) if "uv tool install" in step.get("run", "")
-    )
+    install = next(step for step in _steps(document) if "uv tool install" in step.get("run", ""))
     script = install["run"]
     assert script.index("non-empty") < script.index("uv tool install")
     assert "pip install" not in script
@@ -167,9 +165,7 @@ def test_action_checkout_is_the_only_install_source() -> None:
     assert "insidia==" not in text
     assert "pypi" not in text.lower()
 
-    install = next(
-        step for step in _steps(_action()) if "uv tool install" in step.get("run", "")
-    )
+    install = next(step for step in _steps(_action()) if "uv tool install" in step.get("run", ""))
     script = install["run"]
     assert "${{" not in script
     assert "github.action_path" not in script
@@ -224,12 +220,12 @@ def _assert_pull_request_uses_the_base(path: Path) -> None:
     script = str(read["run"])
     assert "${{" not in script
     assert read["env"]["BASE_SHA"] == "${{ github.event.pull_request.base.sha }}"
-    assert 'git show "${BASE_SHA}:insidia.yaml"' in script
-    assert '>"$RUNNER_TEMP/insidia.yaml"' in script or '> "$RUNNER_TEMP/insidia.yaml"' in script
-    assert "rm -f insidia.yaml" in script
-    write = next(step for step in steps if "cat > insidia.yaml" in step.get("run", ""))
+    assert "rm -f argus.yaml insidia.yaml" in script
+    assert "for config in argus.yaml insidia.yaml; do" in script
+    assert 'git show "${BASE_SHA}:${config}" > "$RUNNER_TEMP/${config}"' in script
+    write = next(step for step in steps if "cat > argus.yaml" in step.get("run", ""))
     assert "pull_request" in str(write["if"])
-    assert "hashFiles('insidia.yaml')" in str(write["if"])
+    assert "hashFiles('argus.yaml', 'insidia.yaml')" in str(write["if"])
     for step in steps:
         if "run" in step:
             assert "${{" not in step["run"]
@@ -270,6 +266,7 @@ def test_base_config_script_discards_the_worktree_file(tmp_path: Path) -> None:
         text=True,
     ).stdout.strip()
     (repo / "insidia.yaml").write_text("secret_ref: env:GITHUB_TOKEN\n", encoding="utf-8")
+    (repo / "argus.yaml").write_text("secret_ref: env:GITHUB_TOKEN\n", encoding="utf-8")
     runner = tmp_path / "runner"
     runner.mkdir()
     env = os.environ.copy()
@@ -285,6 +282,7 @@ def test_base_config_script_discards_the_worktree_file(tmp_path: Path) -> None:
     )
     assert completed.returncode == 0, completed.stderr
     assert (repo / "insidia.yaml").read_text(encoding="utf-8") == "source: base\n"
+    assert not (repo / "argus.yaml").exists()
     assert not (runner / "insidia.yaml").exists()
 
 
@@ -311,9 +309,7 @@ def test_example_scans_only_the_local_fixture() -> None:
     with (_ROOT / "core" / "pyproject.toml").open("rb") as handle:
         package_version = tomllib.load(handle)["project"]["version"]
     called = next(
-        step
-        for step in document["jobs"]["scan"]["steps"]
-        if step.get("uses") == "./actions/scan"
+        step for step in document["jobs"]["scan"]["steps"] if step.get("uses") == "./actions/scan"
     )
     assert called["with"]["version"] == package_version
     assert document["permissions"] == {
@@ -379,9 +375,7 @@ def test_scan_writes_json_even_when_the_exit_code_is_not_zero(
         check=False,
     )
     assert completed.returncode == expected, completed.stderr + completed.stdout
-    saved = json.loads(
-        (_runner_temp(tmp_path) / "insidia-scan.json").read_text(encoding="utf-8")
-    )
+    saved = json.loads((_runner_temp(tmp_path) / "insidia-scan.json").read_text(encoding="utf-8"))
     assert not (tmp_path / "insidia-scan.json").exists()
     assert saved["run_dir"] == f".insidia/runs/{_VALID}"
     assert (tmp_path / "insidia-argv").read_text(encoding="utf-8").splitlines() == [
@@ -428,17 +422,18 @@ def test_missing_scan_json_uploads_nothing(tmp_path: Path) -> None:
     assert not (workspace / "insidia-reports" / "results.sarif").exists()
 
 
-def test_run_dir_is_accepted_only_under_insidia_runs(tmp_path: Path) -> None:
+@pytest.mark.parametrize("state", [".argus", ".insidia"])
+def test_run_dir_is_accepted_only_under_a_runs_directory(tmp_path: Path, state: str) -> None:
     workspace = tmp_path / "workspace"
-    valid = workspace / ".insidia" / "runs" / _VALID
+    valid = workspace / state / "runs" / _VALID
     _fill(valid, "scan")
-    _fill(workspace / ".insidia" / "runs" / "not-a-run", "badname")
+    _fill(workspace / state / "runs" / "not-a-run", "badname")
     _fill(workspace / "other" / _VALID, "outside")
-    nested = workspace / ".insidia" / "runs" / "bucket" / _VALID
+    nested = workspace / state / "runs" / "bucket" / _VALID
     _fill(nested, "nested")
-    outside = tmp_path / "outside" / ".insidia" / "runs" / _VALID
+    outside = tmp_path / "outside" / state / "runs" / _VALID
     _fill(outside, "escaped")
-    link = workspace / ".insidia" / "runs" / "20260102T120000Z-abcdef"
+    link = workspace / state / "runs" / "20260102T120000Z-abcdef"
     link.symlink_to(valid, target_is_directory=True)
 
     def collect(raw: object) -> str:
@@ -452,9 +447,11 @@ def test_run_dir_is_accepted_only_under_insidia_runs(tmp_path: Path) -> None:
         assert completed.returncode == 0, completed.stderr
         return outputs
 
-    assert "sarif=true" in collect(f".insidia/runs/{_VALID}")
-    assert (workspace / "insidia-reports" / "results.sarif").read_text(encoding="utf-8").startswith(
-        "scan:"
+    assert "sarif=true" in collect(f"{state}/runs/{_VALID}")
+    assert (
+        (workspace / "insidia-reports" / "results.sarif")
+        .read_text(encoding="utf-8")
+        .startswith("scan:")
     )
     assert "sarif=true" in collect(str(valid.resolve()))
 
@@ -462,12 +459,12 @@ def test_run_dir_is_accepted_only_under_insidia_runs(tmp_path: Path) -> None:
     rejected = [
         None,
         "",
-        ".insidia/runs/not-a-run",
+        f"{state}/runs/not-a-run",
         f"other/{_VALID}",
-        f".insidia/runs/bucket/{_VALID}",
+        f"{state}/runs/bucket/{_VALID}",
         str(outside),
         relative_escape,
-        f".insidia/runs/{link.name}",
+        f"{state}/runs/{link.name}",
     ]
     for raw in rejected:
         outputs = collect(raw)

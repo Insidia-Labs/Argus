@@ -5,7 +5,7 @@ description: >
   project shipped with the action. version must match that
   core/pyproject.toml. insidia scan is invoked with --yes. --yes does not
   authorize a host: anything other than localhost, 127.0.0.1, or ::1 still
-  needs authorized: true in insidia.yaml.
+  needs authorized: true in argus.yaml.
 
 # GitHub applies permissions from the calling workflow. This block is the
 # contract for that workflow: do not add actions: write, id-token: write,
@@ -188,7 +188,7 @@ runs:
             relative = resolved.relative_to(workspace)
         except (OSError, ValueError):
             raise SystemExit(0)
-        if relative.parts != (".insidia", "runs", resolved.name):
+        if relative.parts[1:] != ("runs", resolved.name) or relative.parts[0] not in {".argus", ".insidia"}:
             raise SystemExit(0)
         if pattern.fullmatch(resolved.name) is None:
             raise SystemExit(0)

@@ -126,7 +126,7 @@ def _serve() -> Iterator[tuple[ThreadingHTTPServer, dict[str, int]]]:
 
 
 def _scan(tmp_path: Path, port: int) -> ScanOutcome:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""
 version: 1
@@ -323,7 +323,7 @@ def _relay(tmp_path: Path, prompts: int) -> Attempt:
 
     spec = ProbeSpec("garak.ai.data_leakage", "test.Blank", "ai.data_leakage", 50, False, ("chat",))
     adapter = RelayAdapter("garak", "Apache-2.0", (spec,), prepare)
-    project = Project(tmp_path / "insidia.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
+    project = Project(tmp_path / "argus.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
     return probe_run(
         adapter,
         spec,

@@ -148,7 +148,7 @@ def _scan_sources(cell: Cell) -> list[dict[str, object]]:
                 raise ScanError(f"{cell.cell_id} source {relative} is not available to scan")
             text = source.read_text(encoding="utf-8")
             (dest / Path(relative).name).write_text(text, encoding="utf-8")
-        (root / "insidia.yaml").write_text(_REPO_CONFIG, encoding="utf-8")
+        (root / "argus.yaml").write_text(_REPO_CONFIG, encoding="utf-8")
         toolchain = root / "toolchain"
         toolchain.mkdir()
         previous = os.environ.get("INSIDIA_TOOLCHAIN")

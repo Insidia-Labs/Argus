@@ -19,7 +19,7 @@ def test_help_explains_every_command(capsys: pytest.CaptureFixture[str]) -> None
     assert caught.value.code == 0
     text = capsys.readouterr().out
     for line in (
-        "write insidia.yaml in this directory",
+        "write argus.yaml in this directory",
         "check Python, the config file, and installed engines",
         "list engines or install the ones you name",
         "list, show, or validate a scan policy",
@@ -39,7 +39,7 @@ def test_help_explains_every_command(capsys: pytest.CaptureFixture[str]) -> None
 def test_init_doctor_and_policy(tmp_path: Path, monkeypatch: object) -> None:
     monkeypatch.chdir(tmp_path)  # type: ignore[attr-defined]
     assert main(["init"]) == 0
-    project = load_project(tmp_path / "insidia.yaml")
+    project = load_project(tmp_path / "argus.yaml")
     assert project.policy == "L1"
     assert project.scope[0].host == "localhost"
     assert main(["init"]) == 2
@@ -199,7 +199,7 @@ def test_run_ids_sort_in_utc_and_show_local_time() -> None:
 def test_rerun_refuses_a_run_without_a_recorded_config(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (tmp_path / "insidia.yaml").write_text(_CHAT)
+    (tmp_path / "argus.yaml").write_text(_CHAT)
     write_run(
         tmp_path,
         "run-1",
@@ -211,7 +211,7 @@ def test_rerun_refuses_a_run_without_a_recorded_config(
         config_digest="0" * 64,
         coverage="standard",
     )
-    code = main(["rerun", "run-1", "--config", str(tmp_path / "insidia.yaml"), "--quiet"])
+    code = main(["rerun", "run-1", "--config", str(tmp_path / "argus.yaml"), "--quiet"])
     assert code == 2
     assert "does not record its configuration" in capsys.readouterr().out
 
@@ -221,7 +221,7 @@ def test_run_stores_the_config_and_rerun_uses_that_snapshot(
 ) -> None:
     secret = "configured-secret-value-xyz"
     monkeypatch.setenv("INSIDIA_APP_TOKEN", secret)
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         _CHAT.replace(
             "    url: http://127.0.0.1:9/chat\n",
@@ -237,21 +237,21 @@ def test_run_stores_the_config_and_rerun_uses_that_snapshot(
     seen: list[str] = []
     _stub_probes(monkeypatch, seen)
     assert main(["scan", "--config", str(config), "--quiet"]) == 0
-    run_dir = next((tmp_path / ".insidia" / "runs").iterdir())
+    run_dir = next((tmp_path / ".argus" / "runs").iterdir())
     manifest = read_manifest(run_dir)
     assert manifest is not None
-    stored = (run_dir / "insidia.yaml").read_bytes()
+    stored = (run_dir / "argus.yaml").read_bytes()
     digest = hashlib.sha256(stored).hexdigest()
     assert manifest["config_digest"] == digest
     files = manifest["files"]
     assert isinstance(files, dict)
-    assert files["insidia.yaml"] == digest
+    assert files["argus.yaml"] == digest
     text = stored.decode()
     assert secret not in text
     assert "AKIAIOSFODNN7EXAMPLE" not in text
     assert "secret_ref: env:INSIDIA_APP_TOKEN" in text
     assert secret not in json.dumps(manifest)
-    recorded = load_project(run_dir / "insidia.yaml")
+    recorded = load_project(run_dir / "argus.yaml")
     assert recorded.targets[0].name == "chat"
     assert recorded.targets[0].headers["Authorization"] == "REDACTED"
 
@@ -279,7 +279,7 @@ targets:
     assert all("example.com" not in item for item in seen)
     assert "rerun_of" not in manifest
     rerun_dirs = [
-        path for path in (tmp_path / ".insidia" / "runs").iterdir() if path != run_dir
+        path for path in (tmp_path / ".argus" / "runs").iterdir() if path != run_dir
     ]
     assert len(rerun_dirs) == 1
     rerun_manifest = read_manifest(rerun_dirs[0])
@@ -290,7 +290,7 @@ targets:
 def test_rerun_yes_does_not_approve_a_new_non_local_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """\
 version: 1
@@ -310,7 +310,7 @@ targets:
     seen: list[str] = []
     _stub_probes(monkeypatch, seen)
     assert main(["scan", "--config", str(config), "--yes", "--quiet"]) == 0
-    run_id = next((tmp_path / ".insidia" / "runs").iterdir()).name
+    run_id = next((tmp_path / ".argus" / "runs").iterdir()).name
     config.write_text(
         """\
 version: 1
@@ -352,7 +352,7 @@ def test_repo_posture_row_is_under_the_target_and_run_shows_local_time(
     source = tmp_path / "src"
     source.mkdir()
     (source / "app.py").write_text('token = "AKIAIOSFODNN7EXAMPLE"\n')
-    (tmp_path / "insidia.yaml").write_text(
+    (tmp_path / "argus.yaml").write_text(
         """\
 version: 1
 policy: L1
@@ -365,13 +365,13 @@ targets:
     path: src
 """
     )
-    code = main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--no-color"])
+    code = main(["scan", "--config", str(tmp_path / "argus.yaml"), "--no-color"])
     captured = capsys.readouterr()
     header = captured.err.index("\ncode\n")
     posture = captured.err.index("ai.agent_posture")
     assert header < posture
     assert "ai.agent_posture" not in captured.err[:header]
-    run_dir = next((tmp_path / ".insidia" / "runs").iterdir())
+    run_dir = next((tmp_path / ".argus" / "runs").iterdir())
     manifest = json.loads((run_dir / "manifest.json").read_text())
     started = manifest["started_at"]
     assert isinstance(started, str) and started
@@ -393,8 +393,8 @@ def test_incomplete_target_prints_its_own_header(
     def run_case(name: str, body: str) -> tuple[int, str]:
         work = tmp_path / name
         work.mkdir()
-        (work / "insidia.yaml").write_text(body)
-        code = main(["scan", "--config", str(work / "insidia.yaml"), "--no-color"])
+        (work / "argus.yaml").write_text(body)
+        code = main(["scan", "--config", str(work / "argus.yaml"), "--no-color"])
         return code, capsys.readouterr().err
 
     code, err = run_case("mixed", _APP_THEN_DEAD)
@@ -515,14 +515,14 @@ def test_out_of_scope_target_is_refused_before_any_contact(
         contacted.clear()
         work = tmp_path / name
         work.mkdir()
-        (work / "insidia.yaml").write_text(body)
-        code = main(["scan", "--config", str(work / "insidia.yaml"), "--yes", "--quiet"])
+        (work / "argus.yaml").write_text(body)
+        code = main(["scan", "--config", str(work / "argus.yaml"), "--yes", "--quiet"])
         captured = capsys.readouterr()
         assert code == 2
         assert "example.com is not in scope" in captured.out
         assert "No target was contacted." in captured.out
         assert contacted == []
-        assert not (work / ".insidia").exists()
+        assert not (work / ".argus").exists()
 
 
 _LOCAL_THEN_REMOTE = """\

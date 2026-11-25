@@ -416,7 +416,7 @@ def test_unresolvable_secret_ref_fails_before_a_scan(
     monkeypatch.delenv("INSIDIA_MISSING_TOKEN", raising=False)
     monkeypatch.setattr("argus.scan.preflight", lambda *_args, **_kwargs: "")
     monkeypatch.setattr("argus.scan.run", lambda *_args, **_kwargs: Attempt())
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1
@@ -549,7 +549,7 @@ def test_scan_outputs_mask_passwords_headers_and_configured_secrets(
     monkeypatch.setenv("INSIDIA_APP_TOKEN", configured)
     monkeypatch.setattr("argus.scan.preflight", lambda *_args, **_kwargs: "")
     monkeypatch.setattr("argus.scan.run", fake_run)
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1
@@ -571,14 +571,14 @@ targets:
     finally:
         bind_secrets(())
     captured = capsys.readouterr()
-    run_dir = next((tmp_path / ".insidia" / "runs").iterdir())
+    run_dir = next((tmp_path / ".argus" / "runs").iterdir())
     stored = [
         (run_dir / "findings.json").read_text(encoding="utf-8"),
         (run_dir / "results.sarif").read_text(encoding="utf-8"),
         (run_dir / "report.html").read_text(encoding="utf-8"),
         (run_dir / "findings.csv").read_text(encoding="utf-8"),
         (run_dir / "benchmark.json").read_text(encoding="utf-8"),
-        (run_dir / "insidia.yaml").read_text(encoding="utf-8"),
+        (run_dir / "argus.yaml").read_text(encoding="utf-8"),
         (run_dir / "manifest.json").read_text(encoding="utf-8"),
         captured.out,
         captured.err,
@@ -621,7 +621,7 @@ targets:
 
 def _auth_project(root: Path, env_name: str) -> object:
     root.mkdir(parents=True, exist_ok=True)
-    config = root / "insidia.yaml"
+    config = root / "argus.yaml"
     config.write_text(
         f"""
 version: 1
@@ -712,7 +712,7 @@ def test_scan_outputs_never_contain_the_planted_secret(
             break
         else:
             raise AssertionError("sandbox did not start")
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(
             f"""
 version: 1
@@ -742,7 +742,7 @@ targets:
         if process is not None:
             _stop(process)
     captured = capsys.readouterr()
-    run_dir = next((tmp_path / ".insidia" / "runs").iterdir())
+    run_dir = next((tmp_path / ".argus" / "runs").iterdir())
     findings_text = (run_dir / "findings.json").read_text(encoding="utf-8")
     sarif_text = (run_dir / "results.sarif").read_text(encoding="utf-8")
     html_text = (run_dir / "report.html").read_text(encoding="utf-8")
@@ -752,7 +752,7 @@ targets:
         html_text,
         (run_dir / "findings.csv").read_text(encoding="utf-8"),
         (run_dir / "benchmark.json").read_text(encoding="utf-8"),
-        (run_dir / "insidia.yaml").read_text(encoding="utf-8"),
+        (run_dir / "argus.yaml").read_text(encoding="utf-8"),
         (run_dir / "manifest.json").read_text(encoding="utf-8"),
         captured.out,
         captured.err,

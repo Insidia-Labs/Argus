@@ -155,7 +155,7 @@ def _scan(
 ) -> int:
     source = tmp_path / "src"
     source.mkdir()
-    (tmp_path / "insidia.yaml").write_text(
+    (tmp_path / "argus.yaml").write_text(
         """\
 version: 1
 policy: L1
@@ -197,14 +197,14 @@ targets:
 
     monkeypatch.setattr("argus.scan.select", select)
     monkeypatch.setattr("argus.scan.run", run)
-    command = ["scan", "--config", str(tmp_path / "insidia.yaml"), "--no-color"]
+    command = ["scan", "--config", str(tmp_path / "argus.yaml"), "--no-color"]
     if as_json:
         command.append("--json")
     return main(command)
 
 
 def _latest(tmp_path: Path) -> Path:
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     return max(path for path in runs.iterdir() if path.is_dir() and not path.name.startswith("."))
 
 

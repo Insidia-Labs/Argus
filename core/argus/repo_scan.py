@@ -17,6 +17,7 @@ _SKIP_DIRS = frozenset(
         ".git",
         ".hg",
         ".svn",
+        ".argus",
         ".insidia",
         ".venv",
         "venv",

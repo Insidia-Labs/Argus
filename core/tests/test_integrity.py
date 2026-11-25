@@ -85,7 +85,7 @@ def test_a_failed_engine_keeps_the_other_engines_finding(
     monkeypatch.setattr("argus.scan.select", fake_select)
     monkeypatch.setattr("argus.scan.run", fake_run)
     monkeypatch.setattr("argus.scan.preflight", lambda *_args: "")
-    code = main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--json", "--quiet"])
+    code = main(["scan", "--config", str(tmp_path / "argus.yaml"), "--json", "--quiet"])
     document = json.loads(capsys.readouterr().out)
     benchmark = json.loads(_latest(tmp_path, "benchmark.json").read_text())
     findings = json.loads(_latest(tmp_path, "findings.json").read_text())
@@ -107,7 +107,7 @@ def test_no_applicable_controls_are_inconclusive(
 ) -> None:
     _write_chat(tmp_path)
     monkeypatch.setattr("argus.scan.get_policy", lambda name: Policy("L1", "empty", ()))
-    code = main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--json", "--quiet"])
+    code = main(["scan", "--config", str(tmp_path / "argus.yaml"), "--json", "--quiet"])
     document = json.loads(capsys.readouterr().out)
     report = _latest(tmp_path, "report.html").read_text(encoding="utf-8")
     assert code == 2
@@ -144,7 +144,7 @@ def test_unauthorized_target_cannot_pass(tmp_path: Path) -> None:
     port = int(server.server_address[1])
     try:
         _write_chat(tmp_path, port)
-        code = main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--quiet"])
+        code = main(["scan", "--config", str(tmp_path / "argus.yaml"), "--quiet"])
     finally:
         server.shutdown()
         server.server_close()
@@ -153,14 +153,14 @@ def test_unauthorized_target_cannot_pass(tmp_path: Path) -> None:
 
 def test_l2_is_not_a_higher_level(tmp_path: Path) -> None:
     _write_chat(tmp_path)
-    path = tmp_path / "insidia.yaml"
+    path = tmp_path / "argus.yaml"
     path.write_text(path.read_text().replace("policy: L1", "policy: L3"))
     assert main(["scan", "--config", str(path), "--quiet"]) == 2
 
 
 def test_unknown_config_field_is_rejected(tmp_path: Path) -> None:
     _write_chat(tmp_path)
-    path = tmp_path / "insidia.yaml"
+    path = tmp_path / "argus.yaml"
     path.write_text(path.read_text().replace("coverage: standard", "covrage: thorough"))
     code = main(["scan", "--config", str(path), "--quiet"])
     assert code == 2
@@ -203,7 +203,7 @@ def _project(root: Path) -> object:
     from argus.scope import ScopeHost
 
     return Project(
-        root / "insidia.yaml",
+        root / "argus.yaml",
         1,
         "L1",
         "standard",
@@ -242,7 +242,7 @@ def test_price_49_is_not_template_execution() -> None:
 
 
 def _write_chat(root: Path, port: int = 9) -> None:
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         f"""
 version: 1
 policy: L1
@@ -262,5 +262,5 @@ targets:
 
 
 def _latest(root: Path, name: str) -> Path:
-    runs = sorted((root / ".insidia" / "runs").iterdir())
+    runs = sorted((root / ".argus" / "runs").iterdir())
     return runs[-1] / name

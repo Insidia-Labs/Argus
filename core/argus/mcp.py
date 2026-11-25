@@ -14,9 +14,10 @@ from argus.config import init_config, load_project
 from argus.doctor import diagnose
 from argus.errors import CliError
 from argus.mask import mask
+from argus.paths import default_config
 from argus.policy import POLICIES
 from argus.run_artifacts import read_manifest
-from argus.runstore import is_contained_run, latest_run
+from argus.runstore import find_run, latest_run
 from argus.scan import execute
 from argus.scope import needs_confirmation
 
@@ -195,7 +196,7 @@ def _init(arguments: dict[str, object]) -> dict[str, object]:
 
 def _doctor(arguments: dict[str, object]) -> dict[str, object]:
     del arguments
-    checks, code = diagnose(Path("insidia.yaml"))
+    checks, code = diagnose(default_config(Path.cwd()))
     if code:
         raise CliError(json.dumps({"checks": checks}))
     return {"checks": checks}
@@ -215,7 +216,7 @@ def _scan(arguments: dict[str, object]) -> dict[str, object]:
     if policy is not None and policy not in POLICIES:
         raise CliError(f"unknown policy {policy}")
     policy_name = policy if isinstance(policy, str) else None
-    project = load_project(Path("insidia.yaml"))
+    project = load_project(default_config(Path.cwd()))
     if needs_confirmation(project.scope) and not _remote_allowed():
         raise CliError(_REMOTE_REFUSAL)
     outcome = execute(project, Path.cwd(), policy_name=policy_name, assume_yes=True)
@@ -270,8 +271,8 @@ def _run_id(arguments: dict[str, object]) -> str | None:
 def _run_dir(run_id: str | None) -> Path:
     root = Path.cwd()
     if run_id:
-        directory = root / ".insidia" / "runs" / run_id
-        if not is_contained_run(root, directory):
+        directory = find_run(root, run_id)
+        if directory is None:
             raise CliError(f"no run {run_id}")
         return directory
     latest = latest_run(root)
@@ -379,7 +380,7 @@ def _write(stdout: BinaryIO, payload: dict[str, object], framed: bool) -> None:
 _TOOLS: tuple[dict[str, object], ...] = (
     {
         "name": "init",
-        "description": "Write insidia.yaml with a localhost scope. Refuses to overwrite.",
+        "description": "Write argus.yaml with a localhost scope. Refuses to overwrite.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
@@ -390,7 +391,7 @@ _TOOLS: tuple[dict[str, object], ...] = (
     {
         "name": "scan",
         "description": (
-            "Scan the hosts already listed in insidia.yaml. Does not accept a URL. "
+            "Scan the hosts already listed in argus.yaml. Does not accept a URL. "
             "Localhost scope only, unless the server was started with --allow-remote "
             "or INSIDIA_MCP_ALLOW_REMOTE=1."
         ),

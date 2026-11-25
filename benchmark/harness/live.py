@@ -635,7 +635,7 @@ def _scan_live(cell: Cell) -> list[dict[str, object]]:
     with _view(cell.conn, host) as port:
         with tempfile.TemporaryDirectory(prefix="insidia-live-") as name:
             root = Path(name)
-            (root / "insidia.yaml").write_text(
+            (root / "argus.yaml").write_text(
                 _config_text(cell.target, cell.attack, port, token),
                 encoding="utf-8",
             )

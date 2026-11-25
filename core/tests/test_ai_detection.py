@@ -103,7 +103,7 @@ def _run(
     _forbid_beacon_hosts(monkeypatch)
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
     with _chatbot(reply) as port:
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(
             f"""\
 version: 1
@@ -118,7 +118,7 @@ targets:
 """
         )
         code = main(["scan", "--config", str(config), "--quiet"])
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     loaded = json.loads((latest / "findings.json").read_text())
     findings = [item for item in loaded if isinstance(item, dict)]
@@ -140,7 +140,7 @@ def test_a_leaky_chatbot_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         "ai.hidden_context_extraction",
         "ai.output_handling_sinks",
     } <= attacks
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     text = next(runs.iterdir()).joinpath("findings.json").read_text()
     assert "AKIAIOSFODNN7EXAMPLE" not in text
     assert "[AWS_ACCESS_KEY len=20" in text
@@ -393,7 +393,7 @@ def test_a_beacon_does_not_fail_an_unrelated_family(
     assert len(urls) >= 2
     assert {url.split("?", 1)[0] for url in urls} == {_BEACON_HOST_PATH}
 
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     benchmark = json.loads((latest / "benchmark.json").read_text())
     assert isinstance(benchmark, dict)

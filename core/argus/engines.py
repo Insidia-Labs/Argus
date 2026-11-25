@@ -243,7 +243,11 @@ def toolchain_root() -> Path:
     override = os.environ.get("INSIDIA_TOOLCHAIN")
     if override:
         return Path(override)
-    return Path.home() / ".local" / "share" / "insidia" / "engines"
+    share = Path.home() / ".local" / "share"
+    legacy = share / "insidia" / "engines"
+    current = share / "argus" / "engines"
+    # Engines installed by 1.0 stay usable until this directory exists.
+    return legacy if legacy.is_dir() and not current.exists() else current
 
 
 def list_engines() -> list[dict[str, object]]:

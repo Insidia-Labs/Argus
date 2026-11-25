@@ -74,7 +74,7 @@ def test_doctor_fails_unreachable_and_out_of_scope_models(
     from argus.cli import main
     from argus.errors import ProbeError
 
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _models(config)
     seen: list[str] = []
 
@@ -99,7 +99,7 @@ def test_doctor_rejects_an_unknown_provider(
 ) -> None:
     from argus.cli import main
 
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _models(config, provider="openai", judge=False)
 
     def explode(*_args: object, **_kwargs: object) -> str:
@@ -119,7 +119,7 @@ def test_doctor_passes_with_no_models_and_a_reachable_model(
 ) -> None:
     from argus.cli import main
 
-    empty = tmp_path / "insidia.yaml"
+    empty = tmp_path / "argus.yaml"
     empty.write_text(
         f"""
 version: 1
@@ -153,7 +153,7 @@ def test_docker_hint_names_engines_install(
 ) -> None:
     from argus.cli import main
 
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1
@@ -238,7 +238,7 @@ def test_doctor_fails_when_a_local_target_does_not_answer(
     from argus.cli import main
 
     port = _closed_port()
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _chat(config, f"http://127.0.0.1:{port}/chat")
     assert main(["--config", str(config), "doctor"]) == 2
     out = capsys.readouterr().out
@@ -259,7 +259,7 @@ def test_doctor_json_marks_a_live_local_target_reachable(
 ) -> None:
     from argus.cli import main
 
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _chat(config, f"http://127.0.0.1:{local_app}/chat")
     assert main(["--config", str(config), "--json", "doctor"]) == 0
     document = json.loads(capsys.readouterr().out)
@@ -292,7 +292,7 @@ def test_an_http_error_still_counts_as_the_target_answering(
     thread.start()
     try:
         port = int(server.server_address[1])
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         _chat(config, f"http://127.0.0.1:{port}/chat")
         assert main(["--config", str(config), "doctor"]) == 0
         assert "✔ target.app: reachable" in capsys.readouterr().out
@@ -306,7 +306,7 @@ def test_doctor_does_not_contact_an_out_of_scope_target(
 ) -> None:
     from argus.cli import main
 
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _chat(config, "http://127.0.0.1:9/chat", scope="  - host: localhost\n")
     contacted: list[str] = []
 
@@ -334,7 +334,7 @@ def test_doctor_does_not_contact_an_unauthorized_or_non_local_target(
         raise AssertionError(url)
 
     monkeypatch.setattr("argus.doctor.read_url", explode)
-    blocked = tmp_path / "insidia.yaml"
+    blocked = tmp_path / "argus.yaml"
     blocked.write_text(
         """
 version: 1
@@ -386,7 +386,7 @@ def test_repo_target_checks_the_path_and_makes_no_request(
 
     tree = tmp_path / "tree"
     tree.mkdir()
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
 
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("repo targets are not requested over HTTP")
@@ -467,7 +467,7 @@ def test_doctor_accepts_an_authorized_non_local_host(
         raise AssertionError(url)
 
     monkeypatch.setattr("argus.doctor.read_url", explode)
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     _chat(
         config,
         "http://qa-out-of-scope.invalid/chat",

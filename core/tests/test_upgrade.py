@@ -475,7 +475,7 @@ def test_upgrade_cache_honours_the_override(
     monkeypatch.setenv("INSIDIA_UPGRADE_CACHE", str(tmp_path))
     assert upgrade_cache() == tmp_path
     monkeypatch.delenv("INSIDIA_UPGRADE_CACHE")
-    assert upgrade_cache() == Path.home() / ".local" / "share" / "insidia" / "upgrade"
+    assert upgrade_cache() == Path.home() / ".local" / "share" / "argus" / "upgrade"
 
 
 def test_cli_upgrade_check_prints_json(

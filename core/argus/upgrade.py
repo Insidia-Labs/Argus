@@ -53,7 +53,7 @@ def upgrade_cache() -> Path:
     override = os.environ.get("INSIDIA_UPGRADE_CACHE", "").strip()
     if override:
         return Path(override)
-    return Path.home() / ".local" / "share" / "insidia" / "upgrade"
+    return Path.home() / ".local" / "share" / "argus" / "upgrade"
 
 
 def release_from_document(document: object) -> Release:

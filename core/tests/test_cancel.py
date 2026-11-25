@@ -22,7 +22,7 @@ def test_ctrl_c_saves_a_cancelled_run_and_exits_130(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(_CONFIG)
     calls: list[str] = []
 
@@ -39,7 +39,7 @@ def test_ctrl_c_saves_a_cancelled_run_and_exits_130(
     assert "Traceback" not in captured.err
     assert "Scan cancelled" in captured.err
     assert "Scan cancelled" in captured.out
-    runs = list((tmp_path / ".insidia" / "runs").iterdir())
+    runs = list((tmp_path / ".argus" / "runs").iterdir())
     assert len(runs) == 1
     manifest = json.loads((runs[0] / "manifest.json").read_text())
     assert manifest["execution_status"] == "cancelled"
