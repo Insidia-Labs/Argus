@@ -259,7 +259,7 @@ def test_upgrade_refuses_a_movable_git_tag(monkeypatch: pytest.MonkeyPatch, tmp_
         tag="v9.0.0",
         version="9.0.0",
         url="https://example.test/v9.0.0",
-        wheel_url="git+https://github.com/Rushi-Balapure/Insidia-Labs-Argus@v9.0.0#subdirectory=core",
+        wheel_url="git+https://github.com/Insidia-Labs/Argus@v9.0.0#subdirectory=core",
     )
     with pytest.raises(CliError, match="tag can be moved"):
         upgrade.upgrade(
@@ -381,13 +381,13 @@ def test_release_document_pins_the_wheel_digest() -> None:
     digest = "ab" * 32
     document = {
         "tag_name": "v1.2.3",
-        "html_url": "https://github.com/Rushi-Balapure/Insidia-Labs-Argus/releases/tag/v1.2.3",
+        "html_url": "https://github.com/Insidia-Labs/Argus/releases/tag/v1.2.3",
         "target_commitish": "main",
         "assets": [
             {
                 "name": "insidia-1.2.3-py3-none-any.whl",
                 "browser_download_url": (
-                    "https://github.com/Rushi-Balapure/Insidia-Labs-Argus/releases/download/"
+                    "https://github.com/Insidia-Labs/Argus/releases/download/"
                     "v1.2.3/insidia-1.2.3-py3-none-any.whl"
                 ),
                 "digest": f"sha256:{digest}",

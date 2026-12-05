@@ -21,7 +21,7 @@ from argus import __version__
 from argus.errors import CliError
 from argus.paths import env
 
-REPO = "Rushi-Balapure/Insidia-Labs-Argus"
+REPO = "Insidia-Labs/Argus"
 LATEST_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_URL = f"https://github.com/{REPO}/releases"
 
