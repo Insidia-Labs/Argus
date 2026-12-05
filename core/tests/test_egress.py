@@ -320,7 +320,7 @@ def test_confinement_points_children_at_the_proxy_and_drops_a_caller_proxy() -> 
         assert env["HTTP_PROXY"] == gate.url
         assert env["HTTPS_PROXY"] == gate.url
         assert env["ALL_PROXY"] == gate.url
-        assert env["INSIDIA_EGRESS_PROXY"] == gate.url
+        assert env["ARGUS_EGRESS_PROXY"] == gate.url
         assert "evil.example" not in env["HTTP_PROXY"]
         assert "NO_PROXY" not in env
         assert "no_proxy" not in env

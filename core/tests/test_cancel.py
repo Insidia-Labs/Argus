@@ -21,7 +21,7 @@ def test_ctrl_c_saves_a_cancelled_run_and_exits_130(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     config = tmp_path / "argus.yaml"
     config.write_text(_CONFIG)
     calls: list[str] = []

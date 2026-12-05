@@ -70,7 +70,7 @@ def test_planted_web_bugs(
     app: tuple[str, int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     flavor, port = app
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     base = f"http://127.0.0.1:{port}"
     config = tmp_path / "argus.yaml"
     config.write_text(

@@ -21,7 +21,7 @@ def test_zap_without_java_is_not_installed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _fake_zap(tmp_path / "toolchain")
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     monkeypatch.setattr("argus.engines.shutil.which", lambda _name: None)
     monkeypatch.setattr("argus.doctor.shutil.which", lambda _name: None)
 
@@ -449,7 +449,7 @@ models: {}
 
 def test_zap_with_java_is_installed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _fake_zap(tmp_path / "toolchain")
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     monkeypatch.setattr("argus.engines.shutil.which", lambda name: f"/usr/bin/{name}")
 
     assert "zap" in installed_engines()

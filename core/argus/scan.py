@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -14,6 +13,7 @@ from argus.egress import confine
 from argus.errors import CliError, EngineFailed, ProbeError, ScopeError
 from argus.findings import Finding, normalize
 from argus.mask import bind_secrets, mask, reset_secrets
+from argus.paths import env
 from argus.policy import MARKDOWN_BEACON, Policy, get_policy
 from argus.probes import ProbeHit, reset_seen_replies, run
 from argus.registry import Capability, select, unlock_hint
@@ -37,15 +37,15 @@ from argus.scope import check_url, needs_confirmation, unauthorized_host
 from argus.transport import bind_budget, current_budget, preflight, repo_path, reset_budget
 from argus.ui import Event, short
 
-# Printed only when INSIDIA_VULN_DB=1. The default argv keeps these engines offline.
+# Printed only when ARGUS_VULN_DB=1. The default argv keeps these engines offline.
 _NETWORK_DB = {
     "trivy": (
         "trivy downloads a vulnerability database from mirror.gcr.io and ghcr.io "
-        "because INSIDIA_VULN_DB=1"
+        "because ARGUS_VULN_DB=1"
     ),
     "osv-scanner": (
         "osv-scanner downloads a vulnerability database from api.osv.dev "
-        "because INSIDIA_VULN_DB=1"
+        "because ARGUS_VULN_DB=1"
     ),
 }
 
@@ -375,7 +375,7 @@ def _note_network_db(
     progress: Callable[[Event], None] | None,
 ) -> None:
     note = _NETWORK_DB.get(engine)
-    if os.environ.get("INSIDIA_VULN_DB") != "1":
+    if env("VULN_DB") != "1":
         note = None
     if note is not None and note not in notes:
         notes.append(note)

@@ -344,7 +344,7 @@ def test_scan_does_not_follow_an_out_of_scope_redirect(
 ) -> None:
     guard = _Guard()
     guard.install(monkeypatch)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     evil = _counts()
     origin = _counts()
     spec = next(item for item in BUILT_IN.probes if item.family == "web.ssti")
@@ -415,7 +415,7 @@ def test_in_scope_model_host_is_not_called(
 ) -> None:
     guard = _Guard()
     guard.install(monkeypatch)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     hits = _counts()
     source = tmp_path / "src"
     source.mkdir()

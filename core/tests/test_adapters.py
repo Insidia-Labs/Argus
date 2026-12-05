@@ -112,7 +112,7 @@ def test_memory_oracle_needs_the_earlier_payload_again() -> None:
 def test_every_registered_probe_resolves_to_its_adapter(
     monkeypatch: object, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))  # type: ignore[attr-defined]
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))  # type: ignore[attr-defined]
     assert ADAPTERS[0] is BUILT_IN
     installed = [(item.probe, item.engine) for item in capabilities() if item.available]
     assert installed == [(spec.probe, "argus") for spec in BUILT_IN.probes]

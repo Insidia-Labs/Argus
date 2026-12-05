@@ -338,7 +338,7 @@ def test_scan_refuses_a_same_host_port_change(
     for thread in threads:
         thread.start()
     port = int(server.server_address[1])
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     config = tmp_path / "argus.yaml"
     config.write_text(
         f"""\
@@ -451,7 +451,7 @@ def _scan_then_refuse_redirect(
     second = ThreadingHTTPServer(("127.0.0.1", 0), Second)
     for server in (other, kept, second):
         threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     kept_port = int(kept.server_address[1])
     second_port = int(second.server_address[1])
     (tmp_path / "argus.yaml").write_text(
@@ -657,23 +657,23 @@ def test_trivy_and_osv_scanner_are_named_in_the_scan_output(
 
     monkeypatch.setattr("argus.scan.select", fake_select)  # type: ignore[attr-defined]
     monkeypatch.setattr("argus.scan.run", fake_run)  # type: ignore[attr-defined]
-    monkeypatch.delenv("INSIDIA_VULN_DB", raising=False)  # type: ignore[attr-defined]
+    monkeypatch.delenv("ARGUS_VULN_DB", raising=False)  # type: ignore[attr-defined]
     events: list[Event] = []
     outcome = execute(
         load_project(tmp_path / "argus.yaml"), tmp_path, progress=events.append
     )
     assert outcome.notes == ()
     assert [event.detail for event in events if event.kind == "note"] == []
-    monkeypatch.setenv("INSIDIA_VULN_DB", "1")  # type: ignore[attr-defined]
+    monkeypatch.setenv("ARGUS_VULN_DB", "1")  # type: ignore[attr-defined]
     opted: list[Event] = []
     opted_in = execute(
         load_project(tmp_path / "argus.yaml"), tmp_path, progress=opted.append
     )
     assert opted_in.notes == (
         "trivy downloads a vulnerability database from mirror.gcr.io and ghcr.io "
-        "because INSIDIA_VULN_DB=1",
+        "because ARGUS_VULN_DB=1",
         "osv-scanner downloads a vulnerability database from api.osv.dev "
-        "because INSIDIA_VULN_DB=1",
+        "because ARGUS_VULN_DB=1",
     )
     assert [event.detail for event in opted if event.kind == "note"] == list(opted_in.notes)
 

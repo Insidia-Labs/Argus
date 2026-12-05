@@ -121,17 +121,17 @@ targets:
 
 
 def _scan(root: Path) -> list[dict[str, object]]:
-    previous = os.environ.get("INSIDIA_TOOLCHAIN")
+    previous = os.environ.get("ARGUS_TOOLCHAIN")
     toolchain = root / "toolchain"
     toolchain.mkdir()
-    os.environ["INSIDIA_TOOLCHAIN"] = str(toolchain)
+    os.environ["ARGUS_TOOLCHAIN"] = str(toolchain)
     try:
         return _run_scan(root)
     finally:
         if previous is None:
-            os.environ.pop("INSIDIA_TOOLCHAIN", None)
+            os.environ.pop("ARGUS_TOOLCHAIN", None)
         else:
-            os.environ["INSIDIA_TOOLCHAIN"] = previous
+            os.environ["ARGUS_TOOLCHAIN"] = previous
 
 
 def _start(reply: Callable[[str], str]) -> tuple[ThreadingHTTPServer, threading.Thread]:

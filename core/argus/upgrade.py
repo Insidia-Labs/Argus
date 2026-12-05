@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -20,6 +19,7 @@ from typing import IO
 
 from argus import __version__
 from argus.errors import CliError
+from argus.paths import env
 
 REPO = "Rushi-Balapure/Insidia-Labs-Argus"
 LATEST_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -50,7 +50,7 @@ def parse_version(text: str) -> tuple[int, int, int] | None:
 
 
 def upgrade_cache() -> Path:
-    override = os.environ.get("INSIDIA_UPGRADE_CACHE", "").strip()
+    override = (env("UPGRADE_CACHE") or "").strip()
     if override:
         return Path(override)
     return Path.home() / ".local" / "share" / "argus" / "upgrade"

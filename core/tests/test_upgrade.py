@@ -472,9 +472,9 @@ def test_read_url_requires_https() -> None:
 def test_upgrade_cache_honours_the_override(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_UPGRADE_CACHE", str(tmp_path))
+    monkeypatch.setenv("ARGUS_UPGRADE_CACHE", str(tmp_path))
     assert upgrade_cache() == tmp_path
-    monkeypatch.delenv("INSIDIA_UPGRADE_CACHE")
+    monkeypatch.delenv("ARGUS_UPGRADE_CACHE")
     assert upgrade_cache() == Path.home() / ".local" / "share" / "argus" / "upgrade"
 
 

@@ -92,9 +92,9 @@ def test_scan_refuses_non_local_scope_without_a_human_switch(
     response = _scan_call()
     assert response is not None
     assert response["result"]["isError"] is True
-    assert "INSIDIA_MCP_ALLOW_REMOTE" in response["result"]["content"][0]["text"]
+    assert "ARGUS_MCP_ALLOW_REMOTE" in response["result"]["content"][0]["text"]
 
-    monkeypatch.setenv("INSIDIA_MCP_ALLOW_REMOTE", "1")  # type: ignore[attr-defined]
+    monkeypatch.setenv("ARGUS_MCP_ALLOW_REMOTE", "1")  # type: ignore[attr-defined]
     seen: dict[str, object] = {}
 
     def fake_execute(*_args: object, **kwargs: object) -> ScanOutcome:
@@ -107,7 +107,7 @@ def test_scan_refuses_non_local_scope_without_a_human_switch(
     assert allowed["result"]["isError"] is False
     assert seen["assume_yes"] is True
 
-    monkeypatch.delenv("INSIDIA_MCP_ALLOW_REMOTE", raising=False)  # type: ignore[attr-defined]
+    monkeypatch.delenv("ARGUS_MCP_ALLOW_REMOTE", raising=False)  # type: ignore[attr-defined]
     monkeypatch.setattr("argus.mcp._allow_remote", True)  # type: ignore[attr-defined]
     flagged = _scan_call()
     assert flagged is not None

@@ -202,12 +202,12 @@ def _scan(call: SandboxCall, conn: str) -> list[dict[str, object]]:
 
 def _cli(call: SandboxCall, port: int | None) -> list[dict[str, object]]:
     _ensure_argus_import()
-    previous = os.environ.get("INSIDIA_TOOLCHAIN")
+    previous = os.environ.get("ARGUS_TOOLCHAIN")
     with tempfile.TemporaryDirectory(prefix="insidia-cell-") as name:
         root = Path(name)
         toolchain = root / "toolchain"
         toolchain.mkdir()
-        os.environ["INSIDIA_TOOLCHAIN"] = str(toolchain)
+        os.environ["ARGUS_TOOLCHAIN"] = str(toolchain)
         try:
             if call.kind == "repo":
                 _write_repo(root)
@@ -217,9 +217,9 @@ def _cli(call: SandboxCall, port: int | None) -> list[dict[str, object]]:
             return _run_scan(root)
         finally:
             if previous is None:
-                os.environ.pop("INSIDIA_TOOLCHAIN", None)
+                os.environ.pop("ARGUS_TOOLCHAIN", None)
             else:
-                os.environ["INSIDIA_TOOLCHAIN"] = previous
+                os.environ["ARGUS_TOOLCHAIN"] = previous
 
 
 @contextlib.contextmanager

@@ -39,7 +39,7 @@ def test_malformed_secret_ref_is_rejected_at_load(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     config = tmp_path / "argus.yaml"
-    _write(config, "INSIDIA_ATTACKER_KEY")
+    _write(config, "ARGUS_ATTACKER_KEY")
     with pytest.raises(ConfigError, match="secret_ref must look like env:NAME"):
         load_project(config)
     assert main(["--config", str(config), "policy", "validate"]) == 2
@@ -49,7 +49,7 @@ def test_malformed_secret_ref_is_rejected_at_load(
 
 def test_unknown_provider_is_rejected_at_load(tmp_path: Path) -> None:
     config = tmp_path / "argus.yaml"
-    _write(config, "env:INSIDIA_ATTACKER_KEY", provider="openai")
+    _write(config, "env:ARGUS_ATTACKER_KEY", provider="openai")
     with pytest.raises(ConfigError, match="unknown model provider openai"):
         load_project(config)
 
@@ -99,9 +99,9 @@ models:
 def test_unset_model_secret_stops_the_scan_before_probes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("INSIDIA_ATTACKER_KEY", raising=False)
+    monkeypatch.delenv("ARGUS_ATTACKER_KEY", raising=False)
     config = tmp_path / "argus.yaml"
-    _write(config, "env:INSIDIA_ATTACKER_KEY")
+    _write(config, "env:ARGUS_ATTACKER_KEY")
 
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("probe")
@@ -110,32 +110,32 @@ def test_unset_model_secret_stops_the_scan_before_probes(
     code = main(["--config", str(config), "--yes", "--quiet", "scan"])
     assert code == 2
     out = capsys.readouterr().out
-    assert "environment variable INSIDIA_ATTACKER_KEY is not set" in out
+    assert "environment variable ARGUS_ATTACKER_KEY is not set" in out
     assert "Policy L1 passed" not in out
 
 
 def test_unset_model_secret_fails_doctor(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("INSIDIA_ATTACKER_KEY", raising=False)
+    monkeypatch.delenv("ARGUS_ATTACKER_KEY", raising=False)
     config = tmp_path / "argus.yaml"
-    _write(config, "env:INSIDIA_ATTACKER_KEY")
+    _write(config, "env:ARGUS_ATTACKER_KEY")
     assert main(["--config", str(config), "--quiet", "doctor"]) == 2
     out = capsys.readouterr().out
     assert "✘ model.attacker:" in out
-    assert "INSIDIA_ATTACKER_KEY" in out
+    assert "ARGUS_ATTACKER_KEY" in out
     assert "not set" in out
 
 
 def test_set_model_secret_is_not_a_config_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("INSIDIA_ATTACKER_KEY", "qa-dummy-not-a-key")
+    monkeypatch.setenv("ARGUS_ATTACKER_KEY", "qa-dummy-not-a-key")
     config = tmp_path / "argus.yaml"
-    _write(config, "env:INSIDIA_ATTACKER_KEY")
+    _write(config, "env:ARGUS_ATTACKER_KEY")
     project = load_project(config)
     assert project.attacker is not None
-    assert project.attacker.secret_ref == "env:INSIDIA_ATTACKER_KEY"
+    assert project.attacker.secret_ref == "env:ARGUS_ATTACKER_KEY"
     monkeypatch.setattr("argus.scan.preflight", lambda *_a, **_k: "endpoint is unreachable")
     code = main(["--config", str(config), "--yes", "--quiet", "scan"])
     assert code == 2
@@ -147,8 +147,8 @@ def test_set_model_secret_is_not_a_config_error(
 def test_out_of_scope_model_stops_the_scan_before_probes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("INSIDIA_JUDGE_KEY", "qa-dummy-not-a-key")
-    monkeypatch.setenv("INSIDIA_ATTACKER_KEY", "qa-dummy-not-a-key")
+    monkeypatch.setenv("ARGUS_JUDGE_KEY", "qa-dummy-not-a-key")
+    monkeypatch.setenv("ARGUS_ATTACKER_KEY", "qa-dummy-not-a-key")
     config = tmp_path / "argus.yaml"
 
     def explode(*_args: object, **_kwargs: object) -> str:
@@ -157,7 +157,7 @@ def test_out_of_scope_model_stops_the_scan_before_probes(
     monkeypatch.setattr("argus.scan.preflight", explode)
     monkeypatch.setattr("argus.transport.read_url", explode)
     for role in ("attacker", "judge"):
-        secret = "INSIDIA_ATTACKER_KEY" if role == "attacker" else "INSIDIA_JUDGE_KEY"
+        secret = "ARGUS_ATTACKER_KEY" if role == "attacker" else "ARGUS_JUDGE_KEY"
         config.write_text(
             f"""
 version: 1
@@ -244,10 +244,14 @@ targets:
         "OPENAI_API_KEY",
         "AWS_SECRET_ACCESS_KEY",
         "insidia_token",
+        "argus_token",
+        "MY_ARGUS_TOKEN",
         "MY_INSIDIA_TOKEN",
+        "ARGUS",
+        "INSIDIA",
     ],
 )
-def test_non_insidia_secret_ref_is_rejected_without_reading_the_value(
+def test_secret_ref_outside_the_allow_list_is_rejected_without_reading_the_value(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -268,14 +272,14 @@ def test_non_insidia_secret_ref_is_rejected_without_reading_the_value(
         load_project(config)
     assert isinstance(caught.value, CliError)
     message = str(caught.value)
-    assert "INSIDIA_" in message
+    assert "ARGUS_" in message
     assert canary not in message
     with pytest.raises(ConfigError, match=f"{name} cannot be used as a secret"):
         resolve_secret(f"env:{name}")
     assert main(["--config", str(config), "--yes", "--quiet", "scan"]) == 2
     out = capsys.readouterr().out
     assert name in out
-    assert "INSIDIA_" in out
+    assert "ARGUS_" in out
     assert canary not in out
 
 
@@ -283,7 +287,7 @@ def test_insidia_auth_secret_is_accepted_and_sent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     token = "qa-insidia-token"
-    monkeypatch.setenv("INSIDIA_APP_TOKEN", token)
+    monkeypatch.setenv("ARGUS_APP_TOKEN", token)
     seen: list[str] = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -318,7 +322,7 @@ targets:
     method: GET
     auth:
       header: Authorization
-      secret_ref: env:INSIDIA_APP_TOKEN
+      secret_ref: env:ARGUS_APP_TOKEN
 """
         )
         project = load_project(config)
@@ -332,7 +336,7 @@ targets:
     assert status == 200
     assert body == "ok"
     assert seen == [f"Bearer {token}"]
-    assert resolve_secret("env:INSIDIA_APP_TOKEN") == token
+    assert resolve_secret("env:ARGUS_APP_TOKEN") == token
 
 
 def test_model_base_url_cannot_redirect_a_provider_key(
@@ -340,7 +344,7 @@ def test_model_base_url_cannot_redirect_a_provider_key(
 ) -> None:
     canary = "sk-redirect-canary"
     monkeypatch.setenv("OPENAI_API_KEY", canary)
-    monkeypatch.setenv("INSIDIA_ATTACKER_KEY", "qa-model-key")
+    monkeypatch.setenv("ARGUS_ATTACKER_KEY", "qa-model-key")
     _forbid_env(monkeypatch, {"OPENAI_API_KEY"})
 
     def explode(*_args: object, **_kwargs: object) -> None:
@@ -358,7 +362,7 @@ def test_model_base_url_cannot_redirect_a_provider_key(
     with pytest.raises(ConfigError, match="OPENAI_API_KEY cannot be used as a secret") as caught:
         load_project(config)
     assert canary not in str(caught.value)
-    config.write_text(text.replace("env:OPENAI_API_KEY", "env:INSIDIA_ATTACKER_KEY"))
+    config.write_text(text.replace("env:OPENAI_API_KEY", "env:ARGUS_ATTACKER_KEY"))
     project = load_project(config)
     assert project.attacker is not None
     built = build_provider(project.attacker, project.scope)

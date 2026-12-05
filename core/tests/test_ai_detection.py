@@ -101,7 +101,7 @@ def _run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reply: Callable[[str], str]
 ) -> tuple[int, list[dict[str, object]]]:
     _forbid_beacon_hosts(monkeypatch)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     with _chatbot(reply) as port:
         config = tmp_path / "argus.yaml"
         config.write_text(

@@ -129,7 +129,7 @@ def _web_answer(path: str, body: bytes) -> tuple[int, str]:
 def _scan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str
 ) -> tuple[int, dict[str, object]]:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     config = tmp_path / "argus.yaml"
     config.write_text(text)
     code = main(["scan", "--config", str(config), "--quiet"])
@@ -343,7 +343,7 @@ def _result_line(err: str, family: str, label: str) -> str:
 def test_a_limited_relay_is_not_credited_for_a_pass(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     _install_garak(monkeypatch, finding=False)
     recorder = _Recorder()
 
@@ -383,7 +383,7 @@ def test_a_limited_relay_is_not_credited_for_a_pass(
 def test_a_one_prompt_hit_does_not_credit_garak(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     _install_garak(monkeypatch, finding=True)
     recorder = _Recorder()
 
@@ -420,7 +420,7 @@ def test_a_one_prompt_hit_does_not_credit_garak(
 def test_a_relay_at_the_minimum_is_credited(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     _install_garak(monkeypatch, finding=True, shallow=False)
     recorder = _Recorder()
 
@@ -541,7 +541,7 @@ def test_fixture_only_families_send_one_request_to_a_real_target(
         del path, body
         return 500, "judge should not be called"
 
-    monkeypatch.setenv("INSIDIA_JUDGE_KEY", "qa-dummy-not-a-key")
+    monkeypatch.setenv("ARGUS_JUDGE_KEY", "qa-dummy-not-a-key")
     with _serve(recorder, answer) as port, _serve(judge, judge_answer) as judge_port:
         _code, benchmark = _scan(
             tmp_path,
@@ -571,7 +571,7 @@ models:
     provider: openai-compatible
     base_url: http://127.0.0.1:{judge_port}/v1
     model: dummy
-    secret_ref: env:INSIDIA_JUDGE_KEY
+    secret_ref: env:ARGUS_JUDGE_KEY
 """,
         )
     sent = _sent_payloads(recorder)
@@ -798,7 +798,7 @@ def test_probe_and_request_counts_match_the_loopback_log(
         return list(real_select(family, coverage, model_available))
 
     monkeypatch.setattr("argus.scan.select", only_cmdi)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     with _serve(recorder, answer) as port:
         config = tmp_path / "argus.yaml"
         config.write_text(

@@ -1,4 +1,4 @@
-"""1.0 wrote insidia.yaml and .insidia/runs. 1.1 writes the argus names and still reads those."""
+"""1.0 used insidia.yaml, .insidia/runs and INSIDIA_ variables. 1.1 still reads them."""
 
 import json
 import os
@@ -161,6 +161,7 @@ def test_the_baseline_can_be_a_run_from_insidia_runs(tmp_path: Path) -> None:
 
 
 def _home(monkeypatch: pytest.MonkeyPatch, home: Path) -> None:
+    monkeypatch.delenv("ARGUS_TOOLCHAIN", raising=False)
     monkeypatch.delenv("INSIDIA_TOOLCHAIN", raising=False)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))
@@ -176,3 +177,40 @@ def test_engines_installed_by_1_0_stay_in_use(
     assert toolchain_root() == share / "insidia" / "engines"
     (share / "argus" / "engines").mkdir(parents=True)
     assert toolchain_root() == share / "argus" / "engines"
+
+
+@pytest.fixture
+def fresh_notices(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("argus.paths._warned", set())
+
+
+def test_argus_variable_wins_and_insidia_is_read_once_with_a_notice(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], fresh_notices: None
+) -> None:
+    from argus.paths import env
+
+    monkeypatch.delenv("ARGUS_VULN_DB", raising=False)
+    monkeypatch.setenv("INSIDIA_VULN_DB", "1")
+    assert env("VULN_DB") == "1"
+    assert env("VULN_DB") == "1"
+    assert capsys.readouterr().err.splitlines() == [
+        "INSIDIA_VULN_DB is deprecated; set ARGUS_VULN_DB instead"
+    ]
+    monkeypatch.setenv("ARGUS_VULN_DB", "")
+    assert env("VULN_DB") == ""
+    assert capsys.readouterr().err == ""
+
+
+def test_an_insidia_secret_ref_still_resolves_with_a_notice(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], fresh_notices: None
+) -> None:
+    from argus.config import resolve_secret
+
+    monkeypatch.setenv("INSIDIA_APP_TOKEN", "old-name-value")
+    monkeypatch.setenv("ARGUS_APP_TOKEN", "new-name-value")
+    assert resolve_secret("env:ARGUS_APP_TOKEN") == "new-name-value"
+    assert capsys.readouterr().err == ""
+    assert resolve_secret("env:INSIDIA_APP_TOKEN") == "old-name-value"
+    assert capsys.readouterr().err.splitlines() == [
+        "INSIDIA_APP_TOKEN is deprecated as a secret; rename it to ARGUS_APP_TOKEN"
+    ]

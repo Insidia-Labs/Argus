@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Callable
 from pathlib import Path
 
 from argus.adapters import EngineHit, Invocation, ProbeSpec, RepoPath
 from argus.errors import EngineFailed
+from argus.paths import env
 from argus.upstream_support import _load_json, _program
 
 # NuGuard imports litellm, which fetches a price table from GitHub unless told not to.
@@ -18,7 +18,6 @@ NUGUARD_ENV = {
 }
 _NUGUARD_SEVERITIES = frozenset({"critical", "high", "medium"})
 # The only opt-in for Trivy and osv-scanner vulnerability database downloads.
-_VULN_DB_OPT_IN = "INSIDIA_VULN_DB"
 
 
 def _repo_prepare(engine: str) -> Callable[[ProbeSpec, RepoPath, Path], Invocation]:
@@ -318,8 +317,8 @@ _REPO_RULES: dict[str, Callable[[object], list[str]]] = {
 
 
 def _vuln_db_flags(*flags: str) -> tuple[str, ...]:
-    """Keep vulnerability database downloads off unless INSIDIA_VULN_DB=1."""
-    if os.environ.get(_VULN_DB_OPT_IN) == "1":
+    """Keep vulnerability database downloads off unless ARGUS_VULN_DB=1."""
+    if env("VULN_DB") == "1":
         return ()
     return flags
 

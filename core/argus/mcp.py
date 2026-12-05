@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import sys
 from pathlib import Path
 from typing import BinaryIO, cast
@@ -14,7 +13,7 @@ from argus.config import init_config, load_project
 from argus.doctor import diagnose
 from argus.errors import CliError
 from argus.mask import mask
-from argus.paths import default_config
+from argus.paths import default_config, env
 from argus.policy import POLICIES
 from argus.run_artifacts import read_manifest
 from argus.runstore import find_run, latest_run
@@ -31,7 +30,7 @@ _TOO_LARGE = "message exceeds 1 MB"
 _allow_remote = False
 _REMOTE_REFUSAL = (
     "non-local scope is refused over MCP; "
-    "start the server with --allow-remote or INSIDIA_MCP_ALLOW_REMOTE=1"
+    "start the server with --allow-remote or ARGUS_MCP_ALLOW_REMOTE=1"
 )
 _UNTRUSTED_OPEN = "<untrusted-target-content>"
 _UNTRUSTED_CLOSE = "</untrusted-target-content>"
@@ -206,7 +205,7 @@ def _remote_allowed() -> bool:
     """Human opt-in for a non-local scope. A tool argument cannot set this."""
     if _allow_remote:
         return True
-    return os.environ.get("INSIDIA_MCP_ALLOW_REMOTE") == "1"
+    return env("MCP_ALLOW_REMOTE") == "1"
 
 
 def _scan(arguments: dict[str, object]) -> dict[str, object]:
@@ -393,7 +392,7 @@ _TOOLS: tuple[dict[str, object], ...] = (
         "description": (
             "Scan the hosts already listed in argus.yaml. Does not accept a URL. "
             "Localhost scope only, unless the server was started with --allow-remote "
-            "or INSIDIA_MCP_ALLOW_REMOTE=1."
+            "or ARGUS_MCP_ALLOW_REMOTE=1."
         ),
         "inputSchema": {
             "type": "object",

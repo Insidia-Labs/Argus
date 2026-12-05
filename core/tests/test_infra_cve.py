@@ -93,7 +93,7 @@ def _scan(
     placeholder: bool = False,
     quiet: bool = True,
 ) -> tuple[int, Path]:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     config = _config(tmp_path, port, placeholder=placeholder)
     command = ["scan", "--config", str(config)]
     if quiet:

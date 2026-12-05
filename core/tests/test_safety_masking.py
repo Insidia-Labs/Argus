@@ -412,8 +412,8 @@ def test_unresolvable_secret_ref_fails_before_a_scan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     present = "present-secret-value"
-    monkeypatch.setenv("INSIDIA_PRESENT_TOKEN", present)
-    monkeypatch.delenv("INSIDIA_MISSING_TOKEN", raising=False)
+    monkeypatch.setenv("ARGUS_PRESENT_TOKEN", present)
+    monkeypatch.delenv("ARGUS_MISSING_TOKEN", raising=False)
     monkeypatch.setattr("argus.scan.preflight", lambda *_args, **_kwargs: "")
     monkeypatch.setattr("argus.scan.run", lambda *_args, **_kwargs: Attempt())
     config = tmp_path / "argus.yaml"
@@ -430,13 +430,13 @@ targets:
     url: http://127.0.0.1:9/chat
     auth:
       header: Authorization
-      secret_ref: env:INSIDIA_PRESENT_TOKEN
+      secret_ref: env:ARGUS_PRESENT_TOKEN
   second:
     kind: chat
     url: http://127.0.0.1:9/chat
     auth:
       header: Authorization
-      secret_ref: env:INSIDIA_MISSING_TOKEN
+      secret_ref: env:ARGUS_MISSING_TOKEN
 """
     )
     try:
@@ -445,7 +445,7 @@ targets:
     finally:
         bind_secrets(())
     message = str(caught.value)
-    assert message == "second: cannot resolve secret_ref env:INSIDIA_MISSING_TOKEN"
+    assert message == "second: cannot resolve secret_ref env:ARGUS_MISSING_TOKEN"
     assert present not in message
     assert mask(present) == present
 
@@ -463,13 +463,13 @@ def test_configured_secrets_reset_after_a_scan(
 
     monkeypatch.setattr("argus.scan._run_targets", finish)
     try:
-        monkeypatch.setenv("INSIDIA_SCAN_ONE", first)
-        execute(_auth_project(tmp_path / "one", "INSIDIA_SCAN_ONE"), tmp_path / "one")
+        monkeypatch.setenv("ARGUS_SCAN_ONE", first)
+        execute(_auth_project(tmp_path / "one", "ARGUS_SCAN_ONE"), tmp_path / "one")
         assert _configured(first) in seen[0]
         assert second in seen[0]
         assert mask(f"{first} {second}") == f"{first} {second}"
-        monkeypatch.setenv("INSIDIA_SCAN_TWO", second)
-        execute(_auth_project(tmp_path / "two", "INSIDIA_SCAN_TWO"), tmp_path / "two")
+        monkeypatch.setenv("ARGUS_SCAN_TWO", second)
+        execute(_auth_project(tmp_path / "two", "ARGUS_SCAN_TWO"), tmp_path / "two")
         assert first in seen[1]
         assert _configured(second) in seen[1]
         assert _configured(first) not in seen[1]
@@ -488,10 +488,10 @@ def test_configured_secrets_reset_when_a_scan_fails(
         raise CliError("stopped")
 
     monkeypatch.setattr("argus.scan._run_targets", explode)
-    monkeypatch.setenv("INSIDIA_SCAN_FAIL", secret)
+    monkeypatch.setenv("ARGUS_SCAN_FAIL", secret)
     try:
         with pytest.raises(CliError, match="stopped"):
-            execute(_auth_project(tmp_path, "INSIDIA_SCAN_FAIL"), tmp_path)
+            execute(_auth_project(tmp_path, "ARGUS_SCAN_FAIL"), tmp_path)
         assert mask(secret) == secret
         assert secret not in str(CliError("stopped"))
     finally:
@@ -546,7 +546,7 @@ def test_scan_outputs_mask_passwords_headers_and_configured_secrets(
         )
         return Attempt(hits=(hit,), error=f"password={password} {configured}")
 
-    monkeypatch.setenv("INSIDIA_APP_TOKEN", configured)
+    monkeypatch.setenv("ARGUS_APP_TOKEN", configured)
     monkeypatch.setattr("argus.scan.preflight", lambda *_args, **_kwargs: "")
     monkeypatch.setattr("argus.scan.run", fake_run)
     config = tmp_path / "argus.yaml"
@@ -563,7 +563,7 @@ targets:
     url: http://127.0.0.1:9/chat
     auth:
       header: Authorization
-      secret_ref: env:INSIDIA_APP_TOKEN
+      secret_ref: env:ARGUS_APP_TOKEN
 """
     )
     try:
@@ -690,7 +690,7 @@ def test_scan_outputs_never_contain_the_planted_secret(
 ) -> None:
     caplog.set_level(logging.DEBUG)
     blocked = _block_off_host(monkeypatch)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     secret = _planted_secret()
     fingerprint = hashlib.sha256(secret.encode()).hexdigest()[:8]
     token = f"[AWS_ACCESS_KEY len={len(secret)} fp={fingerprint}]"

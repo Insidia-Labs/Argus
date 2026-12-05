@@ -20,6 +20,7 @@ from typing import cast
 
 from argus.catalog import SPECS, EngineSpec
 from argus.errors import CliError
+from argus.paths import env
 from argus.process import child_env
 
 _GITHUB_PREFIX = "https://github.com"
@@ -37,7 +38,7 @@ _PIP_ARGS: dict[str, tuple[str, ...]] = {"garak": ("--torch-backend", "cpu")}
 _HASH = re.compile(r"--hash=sha256:[0-9a-fA-F]{64}\b")
 
 # SHA-256 of the file `_github()` names, keyed by that canonical GitHub URL.
-# INSIDIA_ENGINE_MIRROR may replace the https://github.com prefix at fetch time.
+# ARGUS_ENGINE_MIRROR may replace the https://github.com prefix at fetch time.
 # The pin is never keyed by the mirror URL. A missing pin or a mismatch fails
 # before extract. `--allow-unverified` does not skip this check.
 PINNED_SHA256: dict[str, str] = {
@@ -238,9 +239,7 @@ def _npm_script(name: str) -> str:
 
 
 def toolchain_root() -> Path:
-    import os
-
-    override = os.environ.get("INSIDIA_TOOLCHAIN")
+    override = env("TOOLCHAIN")
     if override:
         return Path(override)
     share = Path.home() / ".local" / "share"
@@ -683,15 +682,15 @@ def _mirrored_download_url(url: str) -> str:
     Unset, the URL is unchanged. A mirror replaces only the ``https://github.com``
     prefix. SHA-256 pins stay on the canonical URL the caller already holds.
     """
-    mirror = os.environ.get("INSIDIA_ENGINE_MIRROR", "").strip()
+    mirror = (env("ENGINE_MIRROR") or "").strip()
     if not mirror:
         return url
     parsed = urllib.parse.urlsplit(mirror)
     if parsed.scheme not in {"http", "https"} or parsed.netloc == "":
-        raise CliError("INSIDIA_ENGINE_MIRROR must be an http or https URL")
+        raise CliError("ARGUS_ENGINE_MIRROR must be an http or https URL")
     parts = urllib.parse.urlsplit(url)
     if parts.scheme != "https" or parts.netloc != "github.com":
-        raise CliError("INSIDIA_ENGINE_MIRROR rewrites only https://github.com URLs")
+        raise CliError("ARGUS_ENGINE_MIRROR rewrites only https://github.com URLs")
     return mirror.rstrip("/") + url.removeprefix(_GITHUB_PREFIX)
 
 

@@ -62,7 +62,7 @@ def child_env(extra: Mapping[str, str]) -> dict[str, str]:
     if gate is not None:
         for key in _PROXY_KEYS:
             env[key] = gate.url
-        env["INSIDIA_EGRESS_PROXY"] = gate.url
+        env["ARGUS_EGRESS_PROXY"] = gate.url
     return env
 
 

@@ -151,12 +151,12 @@ def _scan_sources(cell: Cell) -> list[dict[str, object]]:
         (root / "argus.yaml").write_text(_REPO_CONFIG, encoding="utf-8")
         toolchain = root / "toolchain"
         toolchain.mkdir()
-        previous = os.environ.get("INSIDIA_TOOLCHAIN")
-        os.environ["INSIDIA_TOOLCHAIN"] = str(toolchain)
+        previous = os.environ.get("ARGUS_TOOLCHAIN")
+        os.environ["ARGUS_TOOLCHAIN"] = str(toolchain)
         try:
             return _run_scan(root)
         finally:
             if previous is None:
-                os.environ.pop("INSIDIA_TOOLCHAIN", None)
+                os.environ.pop("ARGUS_TOOLCHAIN", None)
             else:
-                os.environ["INSIDIA_TOOLCHAIN"] = previous
+                os.environ["ARGUS_TOOLCHAIN"] = previous

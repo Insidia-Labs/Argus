@@ -313,7 +313,7 @@ def _add_mcp(subcommands: _Subparsers, shared: argparse.ArgumentParser) -> None:
         description=(
             "Serve local MCP tools on stdin and stdout. "
             "The tools read argus.yaml and do not take a URL. "
-            "A non-local scope runs only with --allow-remote or INSIDIA_MCP_ALLOW_REMOTE=1."
+            "A non-local scope runs only with --allow-remote or ARGUS_MCP_ALLOW_REMOTE=1."
         ),
     )
     mcp.add_argument(

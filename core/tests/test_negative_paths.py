@@ -158,7 +158,7 @@ def test_engine_failure_never_passes(
     mode: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     tools = tmp_path / "toolchain"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tools))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tools))
     monkeypatch.setattr("argus.scan.select", _only_garak)
     _launch_with_python(monkeypatch)
     if mode == "error":
@@ -367,7 +367,7 @@ def test_a_failed_stage_leaves_no_partial_install(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     root = tmp_path / "toolchain"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(root))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(root))
     neighbor = root / "garak" / "keep"
     neighbor.parent.mkdir(parents=True)
     neighbor.write_text("keep", encoding="utf-8")
@@ -384,7 +384,7 @@ def test_a_failed_upgrade_keeps_the_previous_install(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     root = tmp_path / "toolchain"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(root))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(root))
     monkeypatch.setattr("argus.engines._stage", _fake_stage(b"original-nuclei"))
     junk = root / ".nuclei.staging" / "leftover"
     junk.parent.mkdir(parents=True)
@@ -411,7 +411,7 @@ def test_a_failed_publish_restores_the_previous_install(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     root = tmp_path / "toolchain"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(root))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(root))
     monkeypatch.setattr("argus.engines._stage", _fake_stage(b"original-nuclei"))
     assert install(("nuclei",)).startswith("installed nuclei")
     final = root / "nuclei"

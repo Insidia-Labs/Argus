@@ -77,7 +77,7 @@ def redirect_app() -> Iterator[Callable[[Reply], int]]:
 def _scan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, port: int
 ) -> tuple[int, list[dict[str, object]], dict[str, object]]:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     config = tmp_path / "argus.yaml"
     config.write_text(
         f"""\

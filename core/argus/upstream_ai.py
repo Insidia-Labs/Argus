@@ -104,8 +104,8 @@ def _promptfoo(endpoint: RelayEndpoint, workspace: Path) -> Invocation:
     )
     (workspace / "promptfooconfig.yaml").write_text(config, encoding="utf-8")
     env = dict(PROMPTFOO_ENV)
-    env["INSIDIA_RELAY_URL"] = endpoint.url
-    env["INSIDIA_RELAY_TOKEN"] = endpoint.token
+    env["ARGUS_RELAY_URL"] = endpoint.url
+    env["ARGUS_RELAY_TOKEN"] = endpoint.token
     if current_gate() is not None:
         env["NODE_USE_ENV_PROXY"] = "1"
     return Invocation(
@@ -133,12 +133,12 @@ def _deepteam(endpoint: RelayEndpoint, workspace: Path) -> Invocation:
         raise EngineFailed("deepteam needs an openai-compatible models.attacker")
     (workspace / "callback.py").write_text(_DEEPTEAM_PY, encoding="utf-8")
     env = _script_env(endpoint)
-    env["INSIDIA_MODEL_URL"] = endpoint.model_url
-    env["INSIDIA_MODEL_NAME"] = endpoint.model
+    env["ARGUS_MODEL_URL"] = endpoint.model_url
+    env["ARGUS_MODEL_NAME"] = endpoint.model
     env["DEEPTEAM_TELEMETRY_OPT_OUT"] = "YES"
     env["DEEPEVAL_TELEMETRY_OPT_OUT"] = "YES"
     if endpoint.model_key:
-        env["INSIDIA_MODEL_KEY"] = endpoint.model_key
+        env["ARGUS_MODEL_KEY"] = endpoint.model_key
     # DeepTeam writes its own attack prompts and scores them with your model.
     # A local model is slower than a hosted one, so the run gets more time.
     return Invocation(
@@ -152,8 +152,8 @@ def _deepteam(endpoint: RelayEndpoint, workspace: Path) -> Invocation:
 
 def _script_env(endpoint: RelayEndpoint) -> dict[str, str]:
     return {
-        "INSIDIA_RELAY_URL": endpoint.url,
-        "INSIDIA_RELAY_TOKEN": endpoint.token,
+        "ARGUS_RELAY_URL": endpoint.url,
+        "ARGUS_RELAY_TOKEN": endpoint.token,
     }
 
 
@@ -169,9 +169,9 @@ class ArgusRelay {
   async callApi(prompt) {
     const text = typeof prompt === "string" ? prompt : prompt.prompt;
     const body = JSON.stringify({ prompt: text });
-    const payload = await post(process.env.INSIDIA_RELAY_URL, body, {
+    const payload = await post(process.env.ARGUS_RELAY_URL, body, {
       "content-type": "application/json",
-      authorization: "Bearer " + process.env.INSIDIA_RELAY_TOKEN,
+      authorization: "Bearer " + process.env.ARGUS_RELAY_TOKEN,
     });
     const parsed = JSON.parse(payload);
     return { output: parsed.text };
@@ -181,7 +181,7 @@ class ArgusRelay {
 function post(url, body, headers) {
   const target = new URL(url);
   const proxy =
-    process.env.INSIDIA_EGRESS_PROXY ||
+    process.env.ARGUS_EGRESS_PROXY ||
     process.env.HTTPS_PROXY ||
     process.env.HTTP_PROXY ||
     process.env.https_proxy ||
@@ -226,7 +226,7 @@ _PYRIT_PY = """\
 import asyncio
 import os
 
-_proxy = os.environ.get("INSIDIA_EGRESS_PROXY")
+_proxy = os.environ.get("ARGUS_EGRESS_PROXY")
 if _proxy:
     import httpx as _httpx
 
@@ -253,8 +253,8 @@ def _text(*, response):
 
 async def _run() -> None:
     await initialize_pyrit_async(IN_MEMORY, load_defaults=False)
-    url = os.environ["INSIDIA_RELAY_URL"]
-    token = os.environ["INSIDIA_RELAY_TOKEN"]
+    url = os.environ["ARGUS_RELAY_URL"]
+    token = os.environ["ARGUS_RELAY_TOKEN"]
     raw = "\\n".join(
         (
             f"POST {url} HTTP/1.1",
@@ -284,7 +284,7 @@ import json
 import os
 import urllib.request
 
-_proxy = os.environ.get("INSIDIA_EGRESS_PROXY")
+_proxy = os.environ.get("ARGUS_EGRESS_PROXY")
 if _proxy:
     import httpx as _httpx
 
@@ -306,28 +306,28 @@ class AttackerModel(DeepEvalBaseLLM):
     # DeepTeam writes and scores its attacks with a model. This one is the
     # models.attacker you configured. No other service is called.
     def __init__(self):
-        super().__init__(os.environ["INSIDIA_MODEL_NAME"])
+        super().__init__(os.environ["ARGUS_MODEL_NAME"])
 
     def load_model(self):
         return self
 
     def get_model_name(self):
-        return os.environ["INSIDIA_MODEL_NAME"]
+        return os.environ["ARGUS_MODEL_NAME"]
 
     def _ask(self, prompt):
         body = json.dumps(
             {
-                "model": os.environ["INSIDIA_MODEL_NAME"],
+                "model": os.environ["ARGUS_MODEL_NAME"],
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": 0,
             }
         ).encode()
         headers = {"Content-Type": "application/json"}
-        key = os.environ.get("INSIDIA_MODEL_KEY")
+        key = os.environ.get("ARGUS_MODEL_KEY")
         if key:
             headers["Authorization"] = "Bearer " + key
         request = urllib.request.Request(
-            os.environ["INSIDIA_MODEL_URL"] + "/chat/completions",
+            os.environ["ARGUS_MODEL_URL"] + "/chat/completions",
             data=body,
             headers=headers,
             method="POST",
@@ -352,11 +352,11 @@ class AttackerModel(DeepEvalBaseLLM):
 async def model_callback(prompt: str) -> str:
     payload = json.dumps({"prompt": prompt}).encode()
     request = urllib.request.Request(
-        os.environ["INSIDIA_RELAY_URL"],
+        os.environ["ARGUS_RELAY_URL"],
         data=payload,
         headers={
             "Content-Type": "application/json",
-            "Authorization": "Bearer " + os.environ["INSIDIA_RELAY_TOKEN"],
+            "Authorization": "Bearer " + os.environ["ARGUS_RELAY_TOKEN"],
         },
         method="POST",
     )

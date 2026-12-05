@@ -220,7 +220,7 @@ def test_run_stores_the_config_and_rerun_uses_that_snapshot(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     secret = "configured-secret-value-xyz"
-    monkeypatch.setenv("INSIDIA_APP_TOKEN", secret)
+    monkeypatch.setenv("ARGUS_APP_TOKEN", secret)
     config = tmp_path / "argus.yaml"
     config.write_text(
         _CHAT.replace(
@@ -230,7 +230,7 @@ def test_run_stores_the_config_and_rerun_uses_that_snapshot(
             f"      Authorization: Bearer {secret}\n"
             "    auth:\n"
             "      header: Authorization\n"
-            "      secret_ref: env:INSIDIA_APP_TOKEN\n"
+            "      secret_ref: env:ARGUS_APP_TOKEN\n"
             "# planted AKIAIOSFODNN7EXAMPLE\n",
         )
     )
@@ -249,7 +249,7 @@ def test_run_stores_the_config_and_rerun_uses_that_snapshot(
     text = stored.decode()
     assert secret not in text
     assert "AKIAIOSFODNN7EXAMPLE" not in text
-    assert "secret_ref: env:INSIDIA_APP_TOKEN" in text
+    assert "secret_ref: env:ARGUS_APP_TOKEN" in text
     assert secret not in json.dumps(manifest)
     recorded = load_project(run_dir / "argus.yaml")
     assert recorded.targets[0].name == "chat"
