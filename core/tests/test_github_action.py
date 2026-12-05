@@ -13,8 +13,8 @@ import yaml
 
 _ROOT = Path(__file__).resolve().parents[2]
 _ACTION = _ROOT / "actions" / "scan" / "action.yml"
-_EXAMPLE = _ROOT / ".github" / "workflows" / "insidia-scan.yml"
-_FAILING = _ROOT / ".github" / "workflows" / "insidia-failing-scan.yml"
+_EXAMPLE = _ROOT / ".github" / "workflows" / "argus-scan.yml"
+_FAILING = _ROOT / ".github" / "workflows" / "argus-failing-scan.yml"
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 _PAYLOAD = "$(id)"
 
@@ -40,9 +40,9 @@ def test_empty_version_is_rejected_before_the_scan() -> None:
     saw_rejection = False
     for step in _steps(document):
         script = step.get("run", "")
-        if "insidia scan" in script:
+        if "argus scan" in script:
             break
-        if "INSIDIA_VERSION" in script and "non-empty" in script and "exit 1" in script:
+        if "ARGUS_VERSION" in script and "non-empty" in script and "exit 1" in script:
             saw_rejection = True
             if "uv tool install" in script:
                 assert script.index("non-empty") < script.index("uv tool install")
@@ -53,7 +53,7 @@ def test_empty_version_is_rejected_before_the_scan() -> None:
     assert script.index("non-empty") < script.index("uv tool install")
     assert "pip install" not in script
     assert "git+https" not in script
-    assert install["env"]["INSIDIA_VERSION"] == "${{ inputs.version }}"
+    assert install["env"]["ARGUS_VERSION"] == "${{ inputs.version }}"
 
 
 def test_run_scripts_do_not_interpolate_expressions() -> None:
@@ -77,13 +77,13 @@ def test_permissions_are_contents_read_and_security_events_write() -> None:
 
 
 def test_policy_payload_is_only_referenced_through_the_environment() -> None:
-    scan = next(step for step in _steps(_action()) if "insidia scan" in step.get("run", ""))
+    scan = next(step for step in _steps(_action()) if "argus scan" in step.get("run", ""))
     script = scan["run"]
     assert _PAYLOAD not in script
     assert "${{" not in script
-    assert '"$INSIDIA_POLICY"' in script
+    assert '"$ARGUS_POLICY"' in script
     assert "--yes" in script
-    assert scan["env"]["INSIDIA_POLICY"] == "${{ inputs.policy }}"
+    assert scan["env"]["ARGUS_POLICY"] == "${{ inputs.policy }}"
     for script in _scripts(_action()):
         assert _PAYLOAD not in script
 
@@ -94,7 +94,7 @@ _REPORTS = ("results.sarif", "report.html", "findings.json")
 
 
 def _scan_script() -> str:
-    scan = next(step for step in _steps(_action()) if "insidia --json scan" in step.get("run", ""))
+    scan = next(step for step in _steps(_action()) if "argus --json scan" in step.get("run", ""))
     return str(scan["run"])
 
 
@@ -125,7 +125,7 @@ def _runner_temp(workspace: Path) -> Path:
 
 
 def _write_scan_json(workspace: Path, body: str) -> None:
-    (_runner_temp(workspace) / "insidia-scan.json").write_text(body, encoding="utf-8")
+    (_runner_temp(workspace) / "argus-scan.json").write_text(body, encoding="utf-8")
 
 
 def _run_collect(workspace: Path) -> tuple[subprocess.CompletedProcess[str], str]:
@@ -151,36 +151,36 @@ def test_report_collection_keeps_only_scan_run_ids() -> None:
     script = _collect_script()
     folded = " ".join(script.split())
     assert r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$" in script
-    assert "insidia-scan.json" in script
+    assert "argus-scan.json" in script
     assert "run_dir" in script
-    assert '".insidia"' in script
+    assert '".argus"' in script
     assert '"runs"' in script
-    assert "find .insidia/runs" not in folded
+    assert "find .argus/runs" not in folded
     assert "sort" not in folded
     assert "tail" not in folded
 
 
 def test_action_checkout_is_the_only_install_source() -> None:
     text = _ACTION.read_text()
-    assert "insidia==" not in text
+    assert "argus==" not in text
     assert "pypi" not in text.lower()
 
     install = next(step for step in _steps(_action()) if "uv tool install" in step.get("run", ""))
     script = install["run"]
     assert "${{" not in script
     assert "github.action_path" not in script
-    assert install["env"]["INSIDIA_VERSION"] == "${{ inputs.version }}"
-    assert install["env"]["INSIDIA_CORE"] == "${{ github.action_path }}/../../core"
+    assert install["env"]["ARGUS_VERSION"] == "${{ inputs.version }}"
+    assert install["env"]["ARGUS_CORE"] == "${{ github.action_path }}/../../core"
 
-    assert "insidia==" not in script
+    assert "argus==" not in script
     install_lines = [line.strip() for line in script.splitlines() if "uv tool install" in line]
-    assert install_lines == ['uv tool install --python 3.12 --force "$INSIDIA_CORE"']
+    assert install_lines == ['uv tool install --python 3.12 --force "$ARGUS_CORE"']
     assert "pip install" not in script
     assert "--index-url" not in script
 
-    missing = script.index('! -f "$INSIDIA_CORE/pyproject.toml"')
-    compared = script.index('"$checkout_version" != "$INSIDIA_VERSION"')
-    installed = script.index('uv tool install --python 3.12 --force "$INSIDIA_CORE"')
+    missing = script.index('! -f "$ARGUS_CORE/pyproject.toml"')
+    compared = script.index('"$checkout_version" != "$ARGUS_VERSION"')
+    installed = script.index('uv tool install --python 3.12 --force "$ARGUS_CORE"')
     missing_exit = script.index("exit 1", missing)
     assert ">&2" in script[missing:missing_exit]
     assert missing_exit < compared < script.index("uv python install 3.12") < installed
@@ -287,7 +287,7 @@ def test_base_config_script_discards_the_worktree_file(tmp_path: Path) -> None:
 
 
 def test_scan_step_does_not_receive_the_job_token() -> None:
-    scan = next(step for step in _steps(_action()) if "insidia --json scan" in step.get("run", ""))
+    scan = next(step for step in _steps(_action()) if "argus --json scan" in step.get("run", ""))
     assert scan["env"]["GITHUB_TOKEN"] == ""
     assert scan["env"]["GH_TOKEN"] == ""
 
@@ -318,23 +318,23 @@ def test_example_scans_only_the_local_fixture() -> None:
     }
 
 
-def test_scan_step_writes_json_from_insidia_json_scan(tmp_path: Path) -> None:
+def test_scan_step_writes_json_from_argus_json_scan(tmp_path: Path) -> None:
     command = next(
-        line.strip() for line in _scan_script().splitlines() if "insidia --json scan" in line
+        line.strip() for line in _scan_script().splitlines() if "argus --json scan" in line
     )
     assert command == (
-        'insidia --json scan --policy "$INSIDIA_POLICY" --yes > "$RUNNER_TEMP/insidia-scan.json"'
+        'argus --json scan --policy "$ARGUS_POLICY" --yes > "$RUNNER_TEMP/argus-scan.json"'
     )
     script = _scan_script()
-    assert script.index('rm -f "$RUNNER_TEMP/insidia-scan.json"') < script.index(command)
+    assert script.index('rm -f "$RUNNER_TEMP/argus-scan.json"') < script.index(command)
     assert script.index(command) < script.index('if [ "$code" -eq 0 ]')
-    scan = next(step for step in _steps(_action()) if "insidia --json scan" in step.get("run", ""))
+    scan = next(step for step in _steps(_action()) if "argus --json scan" in step.get("run", ""))
     assert scan["id"] == "scan"
     collect = next(step for step in _steps(_action()) if step.get("id") == "reports")
     assert collect["if"] == (
         "always() && (steps.scan.outcome == 'success' || steps.scan.outcome == 'failure')"
     )
-    assert '"$RUNNER_TEMP/insidia-scan.json"' in _collect_script()
+    assert '"$RUNNER_TEMP/argus-scan.json"' in _collect_script()
     assert "run_dir" in _collect_script()
 
 
@@ -352,19 +352,19 @@ def test_scan_writes_json_even_when_the_exit_code_is_not_zero(
 ) -> None:
     bindir = tmp_path / "bin"
     bindir.mkdir()
-    program = bindir / "insidia"
+    program = bindir / "argus"
     program.write_text(
         "#!/bin/sh\n"
-        'printf "%s\\n" "$@" > insidia-argv\n'
-        "printf '%s\\n' '{\"run_dir\":\".insidia/runs/20260101T120000Z-abcdef\"}'\n"
+        'printf "%s\\n" "$@" > argus-argv\n'
+        "printf '%s\\n' '{\"run_dir\":\".argus/runs/20260101T120000Z-abcdef\"}'\n"
         f"exit {code}\n",
         encoding="utf-8",
     )
     program.chmod(0o755)
     env = os.environ.copy()
     env["PATH"] = f"{bindir}{os.pathsep}{env.get('PATH', '')}"
-    env["INSIDIA_POLICY"] = "L1"
-    env["INSIDIA_FAIL_ON_INCONCLUSIVE"] = fail_on_inconclusive
+    env["ARGUS_POLICY"] = "L1"
+    env["ARGUS_FAIL_ON_INCONCLUSIVE"] = fail_on_inconclusive
     env["RUNNER_TEMP"] = str(_runner_temp(tmp_path))
     completed = subprocess.run(
         [_bash(), "-c", _scan_script()],
@@ -375,10 +375,10 @@ def test_scan_writes_json_even_when_the_exit_code_is_not_zero(
         check=False,
     )
     assert completed.returncode == expected, completed.stderr + completed.stdout
-    saved = json.loads((_runner_temp(tmp_path) / "insidia-scan.json").read_text(encoding="utf-8"))
-    assert not (tmp_path / "insidia-scan.json").exists()
-    assert saved["run_dir"] == f".insidia/runs/{_VALID}"
-    assert (tmp_path / "insidia-argv").read_text(encoding="utf-8").splitlines() == [
+    saved = json.loads((_runner_temp(tmp_path) / "argus-scan.json").read_text(encoding="utf-8"))
+    assert not (tmp_path / "argus-scan.json").exists()
+    assert saved["run_dir"] == f".argus/runs/{_VALID}"
+    assert (tmp_path / "argus-argv").read_text(encoding="utf-8").splitlines() == [
         "--json",
         "scan",
         "--policy",
@@ -389,13 +389,13 @@ def test_scan_writes_json_even_when_the_exit_code_is_not_zero(
 
 def test_collect_reads_run_dir_and_ignores_a_later_planted_folder(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
-    valid = workspace / ".insidia" / "runs" / _VALID
-    planted = workspace / ".insidia" / "runs" / _PLANTED
+    valid = workspace / ".argus" / "runs" / _VALID
+    planted = workspace / ".argus" / "runs" / _PLANTED
     _fill(valid, "scan")
     _fill(planted, "planted")
     _write_scan_json(
         workspace,
-        json.dumps({"run_dir": f".insidia/runs/{_VALID}"}) + "\n",
+        json.dumps({"run_dir": f".argus/runs/{_VALID}"}) + "\n",
     )
 
     completed, outputs = _run_collect(workspace)
@@ -404,26 +404,26 @@ def test_collect_reads_run_dir_and_ignores_a_later_planted_folder(tmp_path: Path
     assert "sarif=true" in outputs
     assert "found=true" in outputs
     for name in _REPORTS:
-        text = (workspace / "insidia-reports" / name).read_text(encoding="utf-8")
+        text = (workspace / "argus-reports" / name).read_text(encoding="utf-8")
         assert text.startswith("scan:")
         assert "planted" not in text
 
 
 def test_missing_scan_json_uploads_nothing(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
-    _fill(workspace / ".insidia" / "runs" / _PLANTED, "planted")
-    _fill(workspace / ".insidia" / "runs" / _VALID, "older")
+    _fill(workspace / ".argus" / "runs" / _PLANTED, "planted")
+    _fill(workspace / ".argus" / "runs" / _VALID, "older")
 
     completed, outputs = _run_collect(workspace)
 
     assert completed.returncode == 0, completed.stderr
     assert "sarif=false" in outputs
     assert "found=false" in outputs
-    assert not (workspace / "insidia-reports" / "results.sarif").exists()
+    assert not (workspace / "argus-reports" / "results.sarif").exists()
 
 
-@pytest.mark.parametrize("state", [".argus", ".insidia"])
-def test_run_dir_is_accepted_only_under_a_runs_directory(tmp_path: Path, state: str) -> None:
+def test_run_dir_is_accepted_only_under_argus_runs(tmp_path: Path) -> None:
+    state = ".argus"
     workspace = tmp_path / "workspace"
     valid = workspace / state / "runs" / _VALID
     _fill(valid, "scan")
@@ -437,7 +437,7 @@ def test_run_dir_is_accepted_only_under_a_runs_directory(tmp_path: Path, state: 
     link.symlink_to(valid, target_is_directory=True)
 
     def collect(raw: object) -> str:
-        reports = workspace / "insidia-reports"
+        reports = workspace / "argus-reports"
         if reports.exists():
             for child in reports.iterdir():
                 child.unlink()
@@ -449,7 +449,7 @@ def test_run_dir_is_accepted_only_under_a_runs_directory(tmp_path: Path, state: 
 
     assert "sarif=true" in collect(f"{state}/runs/{_VALID}")
     assert (
-        (workspace / "insidia-reports" / "results.sarif")
+        (workspace / "argus-reports" / "results.sarif")
         .read_text(encoding="utf-8")
         .startswith("scan:")
     )
@@ -465,39 +465,40 @@ def test_run_dir_is_accepted_only_under_a_runs_directory(tmp_path: Path, state: 
         str(outside),
         relative_escape,
         f"{state}/runs/{link.name}",
+        f".insidia/runs/{_VALID}",
     ]
     for raw in rejected:
         outputs = collect(raw)
         assert "sarif=false" in outputs, raw
         assert "found=false" in outputs, raw
-        assert not (workspace / "insidia-reports" / "results.sarif").exists(), raw
+        assert not (workspace / "argus-reports" / "results.sarif").exists(), raw
 
 
 def test_collect_does_not_follow_a_report_symlink_out_of_the_run(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
-    valid = workspace / ".insidia" / "runs" / _VALID
+    valid = workspace / ".argus" / "runs" / _VALID
     _fill(valid, "scan")
     planted = workspace / "planted.sarif"
     planted.write_text("planted-sarif\n", encoding="utf-8")
     sarif = valid / "results.sarif"
     sarif.unlink()
     sarif.symlink_to(planted)
-    _write_scan_json(workspace, json.dumps({"run_dir": f".insidia/runs/{_VALID}"}))
+    _write_scan_json(workspace, json.dumps({"run_dir": f".argus/runs/{_VALID}"}))
 
     completed, outputs = _run_collect(workspace)
 
     assert completed.returncode == 0, completed.stderr
     assert "sarif=false" in outputs
     assert "found=false" in outputs
-    assert not (workspace / "insidia-reports" / "results.sarif").exists()
+    assert not (workspace / "argus-reports" / "results.sarif").exists()
 
 
 def test_workspace_scan_json_is_ignored_when_runner_temp_has_none(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
-    planted = workspace / ".insidia" / "runs" / _PLANTED
+    planted = workspace / ".argus" / "runs" / _PLANTED
     _fill(planted, "planted")
-    (workspace / "insidia-scan.json").write_text(
-        json.dumps({"run_dir": f".insidia/runs/{_PLANTED}"}) + "\n",
+    (workspace / "argus-scan.json").write_text(
+        json.dumps({"run_dir": f".argus/runs/{_PLANTED}"}) + "\n",
         encoding="utf-8",
     )
 
@@ -507,5 +508,5 @@ def test_workspace_scan_json_is_ignored_when_runner_temp_has_none(tmp_path: Path
     assert "sarif=false" in outputs
     assert "found=false" in outputs
     for name in _REPORTS:
-        assert not (workspace / "insidia-reports" / name).exists()
-    assert not (_runner_temp(workspace) / "insidia-scan.json").exists()
+        assert not (workspace / "argus-reports" / name).exists()
+    assert not (_runner_temp(workspace) / "argus-scan.json").exists()

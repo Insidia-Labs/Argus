@@ -54,7 +54,7 @@ Only scan localhost. Review the findings and open the report when you're done.
 
 Replace the example URL with your running app's address. Your agent confirms the hosts, configures the target, runs the scan, and opens the HTML report. You can then ask it to help address a finding and repeat the scan.
 
-[Agent setup guide](https://insidialabs.com/docs/start/agent/) · [Read the skill](skills/insidia/SKILL.md)
+[Agent setup guide](https://insidialabs.com/docs/start/agent/) · [Read the skill](skills/argus/SKILL.md)
 
 ## Install
 
