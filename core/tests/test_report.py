@@ -1305,7 +1305,7 @@ def test_every_sarif_result_locates_the_endpoint_or_the_file(tmp_path: Path) -> 
         [],
         targets=(
             ("nova", "chat", endpoint),
-            ("tree", "repo", "benchmark/targets/insidia/repo"),
+            ("tree", "repo", "benchmark/targets/argus/repo"),
         ),
     )
     payload = json.loads((directory / "findings.json").read_text())
@@ -1313,7 +1313,7 @@ def test_every_sarif_result_locates_the_endpoint_or_the_file(tmp_path: Path) -> 
     assert by_target["nova"]["endpoint"] == endpoint
     assert by_target["nova"]["target_kind"] == "chat"
     assert by_target["tree"]["target_kind"] == "repo"
-    assert by_target["tree"]["endpoint"] == "benchmark/targets/insidia/repo"
+    assert by_target["tree"]["endpoint"] == "benchmark/targets/argus/repo"
     assert by_target["orphan"]["endpoint"] == ""
     assert by_target["orphan"]["target_kind"] == ""
     results = json.loads((directory / "results.sarif").read_text())["runs"][0]["results"]

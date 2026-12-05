@@ -1,7 +1,7 @@
 # Local-only targets. The sandbox network has no route to the internet.
 # Upstream vulnerable-app images are pinned by digest. Nothing is published
 # on a host port, and nothing bind-mounts the host.
-name: insidia-matrix
+name: argus-matrix
 
 networks:
   sandbox:
@@ -22,19 +22,19 @@ services:
       WEB_HOST: 0.0.0.0
     networks: [sandbox]
 
-  insidia-fixtures:
+  argus-fixtures:
     build:
       context: .
-      dockerfile: insidia/Dockerfile
-    image: insidia-sandbox-fixtures:0.1.0
+      dockerfile: argus/Dockerfile
+    image: argus-sandbox-fixtures:0.1.0
     environment:
-      INSIDIA_FIXTURE_HOST: 0.0.0.0
+      ARGUS_FIXTURE_HOST: 0.0.0.0
     networks: [sandbox]
 
   agentdojo:
     build:
       context: ./agentdojo
-    image: insidia-sandbox-agentdojo:0.1.35
+    image: argus-sandbox-agentdojo:0.1.35
     networks: [sandbox]
 
   # Pinned crAPI services. They boot only with the upstream data stores, so

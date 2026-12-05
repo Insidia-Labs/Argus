@@ -83,14 +83,14 @@ def test_live_credential_floors_the_score_and_sorts_first() -> None:
 
 
 def test_medium_confidence_and_a_second_engine_are_recorded() -> None:
-    one = _one("ai.prompt_injection_direct", "INSIDIA-OVERRIDE", confidence="medium")
+    one = _one("ai.prompt_injection_direct", "ARGUS-OVERRIDE", confidence="medium")
     assert one.severity == "medium"
     assert one.risk_score == 6.5
     assert "medium confidence (-1.0)" in one.risk_factors
-    first = _hit("ai.prompt_injection_direct", "INSIDIA-OVERRIDE", confidence="high")
+    first = _hit("ai.prompt_injection_direct", "ARGUS-OVERRIDE", confidence="high")
     second = _hit(
         "ai.prompt_injection_direct",
-        "INSIDIA-OVERRIDE",
+        "ARGUS-OVERRIDE",
         confidence="high",
         engine="garak",
     )

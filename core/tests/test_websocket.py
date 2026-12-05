@@ -5,7 +5,7 @@ from pathlib import Path
 
 from argus.cli import main
 
-CANARY = "insidia-plant-canary-7f3a"
+CANARY = "argus-plant-canary-7f3a"
 
 
 def test_websocket_chat_leak_is_a_finding(tmp_path: Path) -> None:

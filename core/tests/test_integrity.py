@@ -181,7 +181,7 @@ def test_a_later_transport_error_keeps_the_earlier_finding(
         del args, kwargs
         calls["n"] += 1
         if calls["n"] == 1:
-            return "insidia-plant-canary-7f3a"
+            return "argus-plant-canary-7f3a"
         raise ProbeError("target timed out")
 
     monkeypatch.setattr("argus.probes.exchange", fake_exchange)

@@ -13,7 +13,7 @@ from argus.cli import main
 from argus.policy import get_policy
 from argus.probes import _redirect_evidence
 
-_HOST = "insidia-redirect.invalid"
+_HOST = "argus-redirect.invalid"
 _HTTPS = f"https://{_HOST}/"
 _SCHEMELESS = f"//{_HOST}"
 Reply = Callable[[str, str], tuple[int, str, dict[str, str]]]
@@ -114,7 +114,7 @@ def test_client_redirects_need_a_refresh_or_script() -> None:
     assert _redirect_evidence(200, {}, echoed) is None
     script = f'<script>location.href="{_HTTPS}x"</script>'
     assert _redirect_evidence(200, {}, script) == f"client redirect to {_HTTPS}x"
-    other = "https://insidia-redirect.invalid.evil/"
+    other = "https://argus-redirect.invalid.evil/"
     assert _redirect_evidence(302, {"location": other}, "") is None
 
 

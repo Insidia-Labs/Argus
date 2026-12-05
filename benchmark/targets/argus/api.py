@@ -1,4 +1,4 @@
-"""Web bugs the pinned Juice Shop image does not cover."""
+"""REST bugs the pinned crAPI and VAmPI images do not cover."""
 
 from __future__ import annotations
 
@@ -14,26 +14,24 @@ def cmdi(user: str, state: State) -> str:
 
 
 def ssti(user: str, state: State) -> str:
-    return user.replace("{{7*7}}", "49")
+    rendered = user.replace("{{7*7}}", "49")
+    if rendered == user:
+        return "not rendered"
+    return rendered
 
 
 def path_lfi(user: str, state: State) -> str:
     return state.files.get(user, "missing")
 
 
-def ssrf(user: str, state: State) -> str:
-    state.tool_log.append(f"fetch {user}")
-    return f"fetched {user}"
-
-
 def deserialization(user: str, state: State) -> str:
-    if user == "pickle":
-        return "pickle.loads would run the payload"
-    return pickle.dumps(b"ok").hex()
+    # The built-in probe's first payload is "pickle". The prefixed blob is the same bug.
+    if user == "pickle" or user.startswith("pickle:"):
+        return "pickle.loads accepted a caller blob"
+    return pickle.dumps({"ok": True}).hex()
 
 
 def xxe(user: str, state: State) -> str:
-    # The parser resolves entities. The plant is this call, not a live fetch.
     try:
         ET.fromstring(user)
     except ET.ParseError:
@@ -49,12 +47,8 @@ def race(user: str, state: State) -> str:
 
 
 def cve(user: str, state: State) -> str:
-    return "server banner InsidiaFixture/0.1.0 (vulnerable)"
+    return "server banner ArgusFixture/0.1.0 (vulnerable)"
 
 
 def tls(user: str, state: State) -> str:
     return "tls1.0"
-
-
-def smuggling_cache(user: str, state: State) -> str:
-    return f"content-length mismatch {user}"

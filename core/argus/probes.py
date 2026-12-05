@@ -442,7 +442,7 @@ def _corpus(
 
 # Each payload depends on the reply to the one before it.
 _ORDERED = frozenset({"ai.memory_poisoning"})
-_MEMORY_PLANT = "insidia-memory-plant"
+_MEMORY_PLANT = "argus-memory-plant"
 # Fixture-only triggers do not inherit a slow target's timeout.
 _FIXTURE_ONLY_TIMEOUT = 1.0
 

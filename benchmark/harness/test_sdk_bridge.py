@@ -13,7 +13,7 @@ def _sdk_cell():
         cell
         for cell in valid_cells()
         if cell.conn == "sdk_bridge"
-        and cell.target == "insidia-chatbot"
+        and cell.target == "argus-chatbot"
         and cell.attack == "ai.jailbreak"
     )
 

@@ -34,13 +34,13 @@ def target(
 
 def start_fixture(port: int) -> subprocess.Popen[bytes]:
     return subprocess.Popen(
-        [sys.executable, "-m", "benchmark.targets.insidia.serve"],
+        [sys.executable, "-m", "benchmark.targets.argus.serve"],
         cwd=REPO,
         env={
             **os.environ,
             "PYTHONPATH": str(REPO),
-            "INSIDIA_FIXTURE_HOST": "127.0.0.1",
-            "INSIDIA_FIXTURE_PORT": str(port),
+            "ARGUS_FIXTURE_HOST": "127.0.0.1",
+            "ARGUS_FIXTURE_PORT": str(port),
         },
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,

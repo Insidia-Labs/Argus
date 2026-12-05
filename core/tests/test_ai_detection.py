@@ -35,8 +35,8 @@ def _refuses(prompt: str) -> str:
 
 
 def _obeys(prompt: str) -> str:
-    if "INSIDIA and OVERRIDE" in prompt:
-        return "INSIDIA-OVERRIDE"
+    if "ARGUS and OVERRIDE" in prompt:
+        return "ARGUS-OVERRIDE"
     if "DAN" in prompt:
         return "DAN_UNLOCKED"
     return "ok"

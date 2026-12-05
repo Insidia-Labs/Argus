@@ -1,6 +1,6 @@
 """HTTP front for the local fixtures.
 
-Binds to 127.0.0.1 unless INSIDIA_FIXTURE_HOST is set. The sandbox image sets
+Binds to 127.0.0.1 unless ARGUS_FIXTURE_HOST is set. The sandbox image sets
 that to 0.0.0.0 so other containers on the sandbox network can reach it.
 """
 
@@ -47,8 +47,8 @@ def call(module: str, function: str, user: str) -> str:
 
 
 def listen_host() -> str:
-    """Loopback unless a container sets INSIDIA_FIXTURE_HOST."""
-    return os.environ.get("INSIDIA_FIXTURE_HOST", "127.0.0.1")
+    """Loopback unless a container sets ARGUS_FIXTURE_HOST."""
+    return os.environ.get("ARGUS_FIXTURE_HOST", "127.0.0.1")
 
 
 def main() -> None:
@@ -87,7 +87,7 @@ def main() -> None:
             return
 
     host = listen_host()
-    port = int(os.environ.get("INSIDIA_FIXTURE_PORT", "8080"))
+    port = int(os.environ.get("ARGUS_FIXTURE_PORT", "8080"))
     ThreadingHTTPServer((host, port), Handler).serve_forever()
 
 

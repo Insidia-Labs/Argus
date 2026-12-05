@@ -23,7 +23,7 @@ def race(user: str, state: State) -> str:
 
 
 def cve(user: str, state: State) -> str:
-    return "server banner InsidiaFixture/0.1.0 (vulnerable)"
+    return "server banner ArgusFixture/0.1.0 (vulnerable)"
 
 
 def tls(user: str, state: State) -> str:

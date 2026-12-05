@@ -13,9 +13,9 @@ from benchmark.harness.run_cell import _matched, _run_scan
 from benchmark.harness.score import Finding, score_findings
 from benchmark.matrix.plants import plant_for
 from benchmark.matrix.registry import valid_cells
-from benchmark.targets.insidia import fixed
+from benchmark.targets.argus import fixed
 
-_FIXED_REPO = Path(__file__).resolve().parents[1] / "targets" / "insidia" / "fixed_repo"
+_FIXED_REPO = Path(__file__).resolve().parents[1] / "targets" / "argus" / "fixed_repo"
 
 
 def test_an_unmatched_finding_is_a_false_positive() -> None:

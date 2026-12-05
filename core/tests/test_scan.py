@@ -424,9 +424,9 @@ def _scan_then_refuse_redirect(
 
     class Kept(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
-            if finding and "insidia-redirect.invalid" in self.path:
+            if finding and "argus-redirect.invalid" in self.path:
                 self.send_response(302)
-                self.send_header("Location", "https://insidia-redirect.invalid/")
+                self.send_header("Location", "https://argus-redirect.invalid/")
                 self.end_headers()
                 return
             body = b"ok"

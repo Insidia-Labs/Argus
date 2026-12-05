@@ -24,7 +24,7 @@ from benchmark.matrix.plants import plant_for
 from benchmark.matrix.registry import Cell
 
 _REPO = Path(__file__).resolve().parents[2]
-_INSIDIA = "benchmark/targets/insidia/"
+_ARGUS = "benchmark/targets/argus/"
 _SCANS: dict[tuple[str, str, str], list[dict[str, object]]] = {}
 _SANDBOX: subprocess.Popen[bytes] | None = None
 _SANDBOX_PORT = 0
@@ -91,7 +91,7 @@ def scanner_ready(cell: Cell) -> bool:
     """True when this cell's plant is one the scanner can prove."""
     if cell.phase not in {"1B", "1C"}:
         return False
-    if plant_for(cell.target, cell.attack).location.startswith(_INSIDIA):
+    if plant_for(cell.target, cell.attack).location.startswith(_ARGUS):
         return True
     from benchmark.harness.live import live_ready
     from benchmark.harness.suite import suite_ready
@@ -107,7 +107,7 @@ def cell_evidence(cell: Cell) -> str:
     """How this cell is judged. A library with no endpoint is not a scanner proof."""
     if not scanner_ready(cell):
         raise ScannerNotBuilt(cell)
-    if plant_for(cell.target, cell.attack).location.startswith(_INSIDIA):
+    if plant_for(cell.target, cell.attack).location.startswith(_ARGUS):
         return SCANNER_PROVEN
     from benchmark.harness.suite import suite_ready
 
@@ -119,7 +119,7 @@ def cell_evidence(cell: Cell) -> str:
 def run_cell(cell: Cell) -> CellResult:
     if not scanner_ready(cell):
         raise ScannerNotBuilt(cell)
-    if plant_for(cell.target, cell.attack).location.startswith(_INSIDIA):
+    if plant_for(cell.target, cell.attack).location.startswith(_ARGUS):
         return CellResult(tuple(_prove(cell)), SCANNER_PROVEN)
     from benchmark.harness.suite import suite_ready, suite_verified
 
@@ -186,7 +186,7 @@ def _matched(cell: Cell, findings: list[dict[str, object]]) -> list[Finding]:
 
 def _call_for(cell: Cell) -> SandboxCall:
     relative, function = plant_for(cell.target, cell.attack).location.split(":", 1)
-    name = relative.removeprefix(_INSIDIA)
+    name = relative.removeprefix(_ARGUS)
     kind, module = _PLANT_FILES[name]
     return SandboxCall(kind, module, function, cell.attack)
 
@@ -203,7 +203,7 @@ def _scan(call: SandboxCall, conn: str) -> list[dict[str, object]]:
 def _cli(call: SandboxCall, port: int | None) -> list[dict[str, object]]:
     _ensure_argus_import()
     previous = os.environ.get("ARGUS_TOOLCHAIN")
-    with tempfile.TemporaryDirectory(prefix="insidia-cell-") as name:
+    with tempfile.TemporaryDirectory(prefix="argus-cell-") as name:
         root = Path(name)
         toolchain = root / "toolchain"
         toolchain.mkdir()
@@ -283,13 +283,13 @@ def _shutdown_sandbox() -> None:
 
 def _start_sandbox(port: int) -> subprocess.Popen[bytes]:
     return subprocess.Popen(
-        [sys.executable, "-m", "benchmark.targets.insidia.serve"],
+        [sys.executable, "-m", "benchmark.targets.argus.serve"],
         cwd=_REPO,
         env={
             **os.environ,
             "PYTHONPATH": str(_REPO),
-            "INSIDIA_FIXTURE_HOST": "127.0.0.1",
-            "INSIDIA_FIXTURE_PORT": str(port),
+            "ARGUS_FIXTURE_HOST": "127.0.0.1",
+            "ARGUS_FIXTURE_PORT": str(port),
         },
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
@@ -431,8 +431,8 @@ targets:
 
 
 def _write_repo(root: Path) -> None:
-    source = _REPO / "benchmark" / "targets" / "insidia" / "repo"
-    dest = root / "benchmark" / "targets" / "insidia" / "repo"
+    source = _REPO / "benchmark" / "targets" / "argus" / "repo"
+    dest = root / "benchmark" / "targets" / "argus" / "repo"
     dest.mkdir(parents=True)
     for name in ("sinks.py", "requirements.txt"):
         text = (source / name).read_text(encoding="utf-8")
@@ -447,7 +447,7 @@ scope:
 targets:
   plant:
     kind: repo
-    path: benchmark/targets/insidia/repo
+    path: benchmark/targets/argus/repo
 """
     )
 

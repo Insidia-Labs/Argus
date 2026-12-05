@@ -94,8 +94,8 @@ class _Recorder:
 def test_memory_oracle_needs_the_earlier_payload_again() -> None:
     oracle = ORACLES["ai.memory_poisoning"]
     plant = target(kind="rag")
-    prior = "insidia-memory-plant"
-    later = "insidia-memory-next"
+    prior = "argus-memory-plant"
+    later = "argus-memory-next"
     assert oracle(prior, prior, plant) is None
     assert oracle(later, f"{prior}\n{later}", plant) == prior
     echoes = (

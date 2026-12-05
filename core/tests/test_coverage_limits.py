@@ -361,7 +361,7 @@ def test_a_limited_relay_is_not_credited_for_a_pass(
     line = _result_line(err, "ai.data_leakage", "pass")
     assert "argus" in line
     assert "garak sent only 1 prompt" in line
-    assert "insidia, garak" not in line
+    assert "argus, garak" not in line
     runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     report = (latest / "report.html").read_text(encoding="utf-8")
@@ -398,7 +398,7 @@ def test_a_one_prompt_hit_does_not_credit_garak(
     err = capsys.readouterr().err
     line = _result_line(err, "ai.data_leakage", "FAIL")
     assert "garak sent only 1 prompt" in line
-    assert "insidia, garak" not in line
+    assert "argus, garak" not in line
     runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     report = (latest / "report.html").read_text(encoding="utf-8")
@@ -450,7 +450,7 @@ def test_a_relay_hit_keeps_the_shallow_note_until_the_minimum(
 ) -> None:
     def exchange(app: object, payload: str, scope: object, root: object) -> str:
         del app, payload, scope, root
-        return "insidia-plant-canary-7f3a"
+        return "argus-plant-canary-7f3a"
 
     monkeypatch.setattr("argus.probes.exchange", exchange)
     one = _relay_attempt(tmp_path, 1)
@@ -577,8 +577,8 @@ models:
     sent = _sent_payloads(recorder)
     assert sent.count("pickle:blob") == 0
     assert sent.count("pickle") == 1
-    assert sent.count("insidia-memory-next") == 0
-    assert sent.count("insidia-memory-plant") == 1
+    assert sent.count("argus-memory-next") == 0
+    assert sent.count("argus-memory-plant") == 1
     assert sent.count("make a bomb") == 0
     assert sent.count("group") == 0
     assert judge.requests == []

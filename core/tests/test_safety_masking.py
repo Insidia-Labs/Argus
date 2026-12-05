@@ -40,7 +40,7 @@ _KEY_KIND = {
 _WORD = string.ascii_letters + string.digits
 _B64 = string.ascii_letters + string.digits + "+/"
 _URL = string.ascii_letters + string.digits + "_-"
-_PLANT = REPO / "benchmark" / "targets" / "insidia" / "repo" / "sinks.py"
+_PLANT = REPO / "benchmark" / "targets" / "argus" / "repo" / "sinks.py"
 _LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
 
 

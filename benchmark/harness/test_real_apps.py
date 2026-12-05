@@ -25,7 +25,7 @@ def test_real_app_cells_split_scanner_proof_from_target_checks() -> None:
     judged = [
         cell
         for cell in valid_cells()
-        if scanner_ready(cell) and not cell.target.startswith("insidia-")
+        if scanner_ready(cell) and not cell.target.startswith("argus-")
     ]
     assert len(judged) == 129
     labels = [cell_evidence(cell) for cell in judged]
@@ -96,7 +96,7 @@ def test_live_config_stays_on_localhost_and_loads(tmp_path: Path) -> None:
     from argus.config import load_project
 
     for key in live._CHECKS:
-        text = live._config_text(key[0], key[1], 3000, "insidia-cell-token")
+        text = live._config_text(key[0], key[1], 3000, "argus-cell-token")
         assert "authorized:" not in text
         assert "{{payload}}" in text
         path = tmp_path / f"{key[0]}-{key[1].replace('.', '-')}.yaml"

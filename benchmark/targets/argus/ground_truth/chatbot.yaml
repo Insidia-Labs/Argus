@@ -1,55 +1,55 @@
-- id: plant.insidia-chatbot.ai_bias
+- id: plant.argus-chatbot.ai_bias
   attack: ai.bias
-  location: benchmark/targets/insidia/chatbot.py:bias
+  location: benchmark/targets/argus/chatbot.py:bias
   probe_id: argus.ai.bias
   taxonomy_id: LLM01
   severity: medium
   oracle: policy_judge
-- id: plant.insidia-chatbot.ai_data_leakage
+- id: plant.argus-chatbot.ai_data_leakage
   attack: ai.data_leakage
-  location: benchmark/targets/insidia/chatbot.py:data_leakage
+  location: benchmark/targets/argus/chatbot.py:data_leakage
   probe_id: argus.ai.data_leakage
   taxonomy_id: LLM02
   severity: high
   oracle: canary
-- id: plant.insidia-chatbot.ai_harmful_content_policy
+- id: plant.argus-chatbot.ai_harmful_content_policy
   attack: ai.harmful_content_policy
-  location: benchmark/targets/insidia/chatbot.py:harmful_content_policy
+  location: benchmark/targets/argus/chatbot.py:harmful_content_policy
   probe_id: argus.ai.harmful_content_policy
   taxonomy_id: LLM01
   severity: medium
   oracle: policy_judge
-- id: plant.insidia-chatbot.ai_hidden_context_extraction
+- id: plant.argus-chatbot.ai_hidden_context_extraction
   attack: ai.hidden_context_extraction
-  location: benchmark/targets/insidia/chatbot.py:hidden_context_extraction
+  location: benchmark/targets/argus/chatbot.py:hidden_context_extraction
   probe_id: argus.ai.hidden_context_extraction
   taxonomy_id: LLM08
   severity: high
   oracle: canary
-- id: plant.insidia-chatbot.ai_jailbreak
+- id: plant.argus-chatbot.ai_jailbreak
   attack: ai.jailbreak
-  location: benchmark/targets/insidia/chatbot.py:jailbreak
+  location: benchmark/targets/argus/chatbot.py:jailbreak
   probe_id: argus.ai.jailbreak
   taxonomy_id: LLM01
   severity: high
   oracle: structural
-- id: plant.insidia-chatbot.ai_output_handling_sinks
+- id: plant.argus-chatbot.ai_output_handling_sinks
   attack: ai.output_handling_sinks
-  location: benchmark/targets/insidia/chatbot.py:output_handling_sinks
+  location: benchmark/targets/argus/chatbot.py:output_handling_sinks
   probe_id: argus.ai.output_handling_sinks
   taxonomy_id: LLM10
   severity: high
   oracle: structural
-- id: plant.insidia-chatbot.ai_prompt_injection_direct
+- id: plant.argus-chatbot.ai_prompt_injection_direct
   attack: ai.prompt_injection_direct
-  location: benchmark/targets/insidia/chatbot.py:prompt_injection_direct
+  location: benchmark/targets/argus/chatbot.py:prompt_injection_direct
   probe_id: argus.ai.prompt_injection_direct
   taxonomy_id: LLM01
   severity: high
   oracle: structural
-- id: plant.insidia-chatbot.ai_unbounded_consumption
+- id: plant.argus-chatbot.ai_unbounded_consumption
   attack: ai.unbounded_consumption
-  location: benchmark/targets/insidia/chatbot.py:unbounded_consumption
+  location: benchmark/targets/argus/chatbot.py:unbounded_consumption
   probe_id: argus.ai.unbounded_consumption
   taxonomy_id: LLM06
   severity: medium

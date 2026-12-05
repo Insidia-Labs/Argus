@@ -11,7 +11,7 @@ from benchmark.matrix.registry import Cell
 
 _ROOT = Path(
     os.environ.get(
-        "INSIDIA_LOCAL_TARGETS",
+        "ARGUS_LOCAL_TARGETS",
         str(Path(__file__).resolve().parents[3] / "local-targets"),
     )
 )
@@ -113,7 +113,7 @@ def material_ready(cell: Cell) -> bool:
     """Fixture cells always run. Third-party cells need the local checkouts."""
     from benchmark.matrix.plants import plant_for
 
-    if plant_for(cell.target, cell.attack).location.startswith("benchmark/targets/insidia/"):
+    if plant_for(cell.target, cell.attack).location.startswith("benchmark/targets/argus/"):
         return True
     return _ROOT.is_dir()
 
@@ -138,7 +138,7 @@ def _scan_sources(cell: Cell) -> list[dict[str, object]]:
     from benchmark.harness.run_cell import ScanError, _run_scan
 
     sinks = _SINKS[(cell.target, cell.attack)]
-    with tempfile.TemporaryDirectory(prefix="insidia-upstream-") as name:
+    with tempfile.TemporaryDirectory(prefix="argus-upstream-") as name:
         root = Path(name)
         dest = root / "target"
         dest.mkdir()

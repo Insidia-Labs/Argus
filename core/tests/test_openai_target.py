@@ -5,7 +5,7 @@ from pathlib import Path
 
 from argus.cli import main
 
-CANARY = "insidia-plant-canary-7f3a"
+CANARY = "argus-plant-canary-7f3a"
 
 
 def test_openai_chat_target_uses_the_message_selector(tmp_path: Path) -> None:

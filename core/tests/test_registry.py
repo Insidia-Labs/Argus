@@ -16,7 +16,7 @@ def test_standard_keeps_the_highest_priority_probe() -> None:
 
 
 def test_a_match_after_the_first_500_characters_is_kept() -> None:
-    evidence = "insidia-plant-canary-7f3a"
+    evidence = "argus-plant-canary-7f3a"
     hit = ProbeHit(
         "app",
         "ai.data_leakage",
@@ -40,7 +40,7 @@ def test_two_engines_mark_a_finding_cross_validated() -> None:
         "ai.data_leakage",
         "argus",
         "argus.ai.data_leakage",
-        "insidia-plant-canary-7f3a",
+        "argus-plant-canary-7f3a",
         "high",
         "medium",
         "ai",
@@ -52,7 +52,7 @@ def test_two_engines_mark_a_finding_cross_validated() -> None:
         "ai.data_leakage",
         "garak",
         "garak.leak",
-        "insidia-plant-canary-7f3a",
+        "argus-plant-canary-7f3a",
         "high",
         "medium",
         "ai",

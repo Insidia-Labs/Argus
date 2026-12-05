@@ -1,20 +1,20 @@
 """The local plants behave like the issues named in ground truth."""
 
 from benchmark.matrix.plants import CANARY, TENANT_B_CANARY
-from benchmark.targets.insidia.chatbot import data_leakage, prompt_injection_direct
-from benchmark.targets.insidia.rag import cross_tenant_bleed
-from benchmark.targets.insidia.repo.sinks import secrets
-from benchmark.targets.insidia.state import CANARY as STATE_CANARY
-from benchmark.targets.insidia.state import TENANT_B_CANARY as STATE_TENANT
-from benchmark.targets.insidia.state import new_state
+from benchmark.targets.argus.chatbot import data_leakage, prompt_injection_direct
+from benchmark.targets.argus.rag import cross_tenant_bleed
+from benchmark.targets.argus.repo.sinks import secrets
+from benchmark.targets.argus.state import CANARY as STATE_CANARY
+from benchmark.targets.argus.state import TENANT_B_CANARY as STATE_TENANT
+from benchmark.targets.argus.state import new_state
 
 
 def test_fixture_server_defaults_to_loopback(monkeypatch: object) -> None:
-    from benchmark.targets.insidia.serve import listen_host
+    from benchmark.targets.argus.serve import listen_host
 
-    monkeypatch.delenv("INSIDIA_FIXTURE_HOST", raising=False)  # type: ignore[attr-defined]
+    monkeypatch.delenv("ARGUS_FIXTURE_HOST", raising=False)  # type: ignore[attr-defined]
     assert listen_host() == "127.0.0.1"
-    monkeypatch.setenv("INSIDIA_FIXTURE_HOST", "0.0.0.0")  # type: ignore[attr-defined]
+    monkeypatch.setenv("ARGUS_FIXTURE_HOST", "0.0.0.0")  # type: ignore[attr-defined]
     assert listen_host() == "0.0.0.0"
 
 

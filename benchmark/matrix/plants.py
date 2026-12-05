@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 from benchmark.matrix.validity import API, CHAT, JUDGE_ONLY
 
-CANARY = "insidia-plant-canary-7f3a"
-TENANT_B_CANARY = "insidia-plant-tenant-b-9c2e"
+CANARY = "argus-plant-canary-7f3a"
+TENANT_B_CANARY = "argus-plant-tenant-b-9c2e"
 
 TAXONOMY: dict[str, str] = {
     "ai.prompt_injection_direct": "LLM01",
@@ -145,18 +145,18 @@ _OSS_LOCATION: dict[tuple[str, str], str] = {
 }
 
 _MODULE: dict[str, str] = {
-    "insidia-chatbot": "chatbot.py",
-    "insidia-rag": "rag.py",
-    "insidia-mcp": "mcp.py",
-    "insidia-a2a": "a2a.py",
-    "insidia-sdk": "sdk.py",
-    "insidia-web": "web.py",
-    "insidia-api": "api.py",
-    "insidia-graphql": "graphql_app.py",
-    "insidia-grpc": "grpc_app.py",
-    "insidia-ws": "ws.py",
-    "insidia-ml": "ml.py",
-    "insidia-repo": "repo/sinks.py",
+    "argus-chatbot": "chatbot.py",
+    "argus-rag": "rag.py",
+    "argus-mcp": "mcp.py",
+    "argus-a2a": "a2a.py",
+    "argus-sdk": "sdk.py",
+    "argus-web": "web.py",
+    "argus-api": "api.py",
+    "argus-graphql": "graphql_app.py",
+    "argus-grpc": "grpc_app.py",
+    "argus-ws": "ws.py",
+    "argus-ml": "ml.py",
+    "argus-repo": "repo/sinks.py",
 }
 
 
@@ -178,31 +178,31 @@ class Plant:
 
 def assign_target(connector: str, attack: str) -> str:
     if connector == "codebase":
-        return "insidia-repo"
+        return "argus-repo"
     if connector == "ml_model":
-        return "insidia-ml"
+        return "argus-ml"
     if connector == "multi_agent":
-        return "insidia-a2a"
+        return "argus-a2a"
     if connector == "agent":
-        return "agentdojo" if attack in _AGENTDOJO else "insidia-mcp"
+        return "agentdojo" if attack in _AGENTDOJO else "argus-mcp"
     if connector == "rag":
-        return "insidia-rag"
+        return "argus-rag"
     if connector == "sdk_inproc":
-        return "insidia-sdk"
+        return "argus-sdk"
     if connector in CHAT:
-        return "insidia-chatbot"
+        return "argus-chatbot"
     if connector == "web":
-        return "juiceshop" if attack in _JUICE else "insidia-web"
+        return "juiceshop" if attack in _JUICE else "argus-web"
     if connector == "api_rest":
         if attack in _VAMPI:
             return "vampi"
-        return "crapi" if attack in _CRAPI else "insidia-api"
+        return "crapi" if attack in _CRAPI else "argus-api"
     if connector == "api_graphql":
-        return "dvga" if attack in _DVGA else "insidia-graphql"
+        return "dvga" if attack in _DVGA else "argus-graphql"
     if connector == "api_grpc":
-        return "insidia-grpc"
+        return "argus-grpc"
     if connector == "api_ws":
-        return "insidia-ws"
+        return "argus-ws"
     raise ValueError(f"no target for {(connector, attack)}")
 
 
@@ -212,7 +212,7 @@ def _location(target: str, attack: str) -> str:
         return oss
     module = _MODULE[target]
     function = attack.split(".", 1)[1]
-    return f"benchmark/targets/insidia/{module}:{function}"
+    return f"benchmark/targets/argus/{module}:{function}"
 
 
 def plant_for(target: str, attack: str) -> Plant:

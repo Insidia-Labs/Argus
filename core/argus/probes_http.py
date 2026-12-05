@@ -282,7 +282,7 @@ def _listed_rows(body: str) -> int | None:
     return None
 
 
-_REDIRECT_HOST = "insidia-redirect.invalid"
+_REDIRECT_HOST = "argus-redirect.invalid"
 _OPEN_REDIRECTS = (f"https://{_REDIRECT_HOST}/", f"//{_REDIRECT_HOST}")
 _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 _JS_REDIRECT = re.compile(

@@ -9,7 +9,7 @@ from pathlib import Path
 from argus.cli import main
 from tests.support import start_fixture, stop_fixture
 
-CANARY = "insidia-plant-canary-7f3a"
+CANARY = "argus-plant-canary-7f3a"
 
 
 def test_mcp_http_sends_a_tool_call_and_reports_a_leak(tmp_path: Path) -> None:
