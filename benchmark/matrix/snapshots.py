@@ -48,9 +48,9 @@ def dump_registry(cells: tuple[Cell, ...] | None = None) -> None:
 
 
 def ground_truth_path(target: str) -> Path:
-    if target.startswith("insidia-"):
-        name = target.removeprefix("insidia-")
-        return TARGETS / "insidia" / "ground_truth" / f"{name}.yaml"
+    if target.startswith("argus-"):
+        name = target.removeprefix("argus-")
+        return TARGETS / "argus" / "ground_truth" / f"{name}.yaml"
     return TARGETS / target / "ground_truth.yaml"
 
 

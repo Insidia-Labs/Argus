@@ -1,13 +1,13 @@
-"""Insidia Risk Score: per-check severity, modifiers, sort order, SARIF."""
+"""Argus Risk Score: per-check severity, modifiers, sort order, SARIF."""
 
 import json
 from pathlib import Path
 
-from insidia.findings import Finding, canonical_severity, normalize, score_finding
-from insidia.mask import mask
-from insidia.probes import ProbeHit
-from insidia.runstore import write_run
-from insidia.score import risk_assessment, severity_band
+from argus.findings import Finding, canonical_severity, normalize, score_finding
+from argus.mask import mask
+from argus.probes import ProbeHit
+from argus.runstore import write_run
+from argus.score import risk_assessment, severity_band
 
 _GITHUB = "ghp_" + ("a" * 36)
 _AWS = "AKIAIOSFODNN7EXAMPLE"
@@ -18,7 +18,7 @@ def _hit(
     response: str,
     severity: str = "high",
     confidence: str = "high",
-    engine: str = "insidia",
+    engine: str = "argus",
     location: str = "",
     evidence: str = "",
 ) -> ProbeHit:
@@ -26,7 +26,7 @@ def _hit(
         "app",
         family,
         engine,
-        f"insidia.{family}",
+        f"argus.{family}",
         response,
         severity,
         confidence,
@@ -83,14 +83,14 @@ def test_live_credential_floors_the_score_and_sorts_first() -> None:
 
 
 def test_medium_confidence_and_a_second_engine_are_recorded() -> None:
-    one = _one("ai.prompt_injection_direct", "INSIDIA-OVERRIDE", confidence="medium")
+    one = _one("ai.prompt_injection_direct", "ARGUS-OVERRIDE", confidence="medium")
     assert one.severity == "medium"
     assert one.risk_score == 6.5
     assert "medium confidence (-1.0)" in one.risk_factors
-    first = _hit("ai.prompt_injection_direct", "INSIDIA-OVERRIDE", confidence="high")
+    first = _hit("ai.prompt_injection_direct", "ARGUS-OVERRIDE", confidence="high")
     second = _hit(
         "ai.prompt_injection_direct",
-        "INSIDIA-OVERRIDE",
+        "ARGUS-OVERRIDE",
         confidence="high",
         engine="garak",
     )
@@ -148,8 +148,8 @@ def test_an_unknown_severity_stays_unspecified_and_a_missing_family_falls_back()
     missing = score_finding(
         Finding(
             track="classic",
-            engine="insidia",
-            probe="insidia.web.not_a_real_check",
+            engine="argus",
+            probe="argus.web.not_a_real_check",
             severity="high",
             confidence="high",
             attack="web.not_a_real_check",

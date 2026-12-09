@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from benchmark.harness.run_cell import ScanError, _ensure_insidia_import, _run_scan
+from benchmark.harness.run_cell import ScanError, _ensure_argus_import, _run_scan
 
 
 def _install_main(monkeypatch: pytest.MonkeyPatch, handler) -> None:
-    _ensure_insidia_import()
-    import insidia.cli
+    _ensure_argus_import()
+    import argus.cli
 
-    monkeypatch.setattr(insidia.cli, "main", handler)
+    monkeypatch.setattr(argus.cli, "main", handler)
 
 
 def _write_run(
@@ -24,7 +24,7 @@ def _write_run(
     verdict: str,
     findings: list[dict[str, object]],
 ) -> None:
-    run = root / ".insidia" / "runs" / "20200101T000000Z"
+    run = root / ".argus" / "runs" / "20200101T000000Z"
     run.mkdir(parents=True)
     (run / "findings.json").write_text(json.dumps(findings), encoding="utf-8")
     (run / "benchmark.json").write_text(

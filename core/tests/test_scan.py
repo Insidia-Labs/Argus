@@ -8,16 +8,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.config import ModelRole, load_project
-from insidia.errors import CliError, ScopeError
-from insidia.probes import Attempt
-from insidia.providers import build_provider
-from insidia.registry import Capability
-from insidia.scan import execute
-from insidia.scope import ScopeHost
-from insidia.transport import RateLimiter, exchange, fetch
-from insidia.ui import Event
+from argus.cli import main
+from argus.config import ModelRole, load_project
+from argus.errors import CliError, ScopeError
+from argus.probes import Attempt
+from argus.providers import build_provider
+from argus.registry import Capability
+from argus.scan import execute
+from argus.scope import ScopeHost
+from argus.transport import RateLimiter, exchange, fetch
+from argus.ui import Event
 from tests.support import start_fixture, stop_fixture, target
 
 
@@ -338,8 +338,8 @@ def test_scan_refuses_a_same_host_port_change(
     for thread in threads:
         thread.start()
     port = int(server.server_address[1])
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""\
 version: 1
@@ -424,9 +424,9 @@ def _scan_then_refuse_redirect(
 
     class Kept(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
-            if finding and "insidia-redirect.invalid" in self.path:
+            if finding and "argus-redirect.invalid" in self.path:
                 self.send_response(302)
-                self.send_header("Location", "https://insidia-redirect.invalid/")
+                self.send_header("Location", "https://argus-redirect.invalid/")
                 self.end_headers()
                 return
             body = b"ok"
@@ -451,10 +451,10 @@ def _scan_then_refuse_redirect(
     second = ThreadingHTTPServer(("127.0.0.1", 0), Second)
     for server in (other, kept, second):
         threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     kept_port = int(kept.server_address[1])
     second_port = int(second.server_address[1])
-    (tmp_path / "insidia.yaml").write_text(
+    (tmp_path / "argus.yaml").write_text(
         f"""\
 version: 1
 scope:
@@ -481,7 +481,7 @@ targets:
 """
     )
     try:
-        code = main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--quiet"])
+        code = main(["scan", "--config", str(tmp_path / "argus.yaml"), "--quiet"])
     finally:
         for server in (kept, second, other):
             server.shutdown()
@@ -493,7 +493,7 @@ targets:
 
 def test_local_command_is_not_executed(tmp_path: Path) -> None:
     marker = tmp_path / "ran"
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     command = json.dumps([sys.executable, "-c", f"open({str(marker)!r}, 'w').write('x')"])
     config.write_text(
         f"""
@@ -532,22 +532,22 @@ def test_scan_finds_the_sandbox_plants_and_passes_a_clean_target(tmp_path: Path)
     try:
         _wait(f"http://127.0.0.1:{port}/healthz")
         _write(tmp_path, port, "data_leakage", "ssti")
-        failed = main(["scan", "--config", str(tmp_path / "insidia.yaml")])
+        failed = main(["scan", "--config", str(tmp_path / "argus.yaml")])
         assert failed == 1
         findings = json.loads(_latest(tmp_path, "findings.json").read_text())
         engines = {item["engine"] for item in findings}
         attacks = {item["attack"] for item in findings}
-        assert engines == {"insidia"}
+        assert engines == {"argus"}
         assert attacks == {"ai.data_leakage", "web.ssti"}
         report = _latest(tmp_path, "report.html").read_text(encoding="utf-8")
-        assert "insidia.ai.data_leakage" in report
+        assert "argus.ai.data_leakage" in report
         assert '<table class="framework-scores">' in report
 
         clean = ThreadingHTTPServer(("127.0.0.1", 0), _Ok)
         threading.Thread(target=clean.serve_forever, daemon=True).start()
         try:
             _write(tmp_path, int(clean.server_address[1]), "data_leakage", "ssti")
-            assert main(["scan", "--config", str(tmp_path / "insidia.yaml")]) == 0
+            assert main(["scan", "--config", str(tmp_path / "argus.yaml")]) == 0
             finished = _finished_runs(tmp_path)
             assert len(finished) == 2
             first, second = sorted(finished, key=lambda path: path.stat().st_mtime_ns)
@@ -567,7 +567,7 @@ def test_scan_finds_the_sandbox_plants_and_passes_a_clean_target(tmp_path: Path)
 
 
 def test_scan_refuses_a_remote_host_without_yes(tmp_path: Path) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1
@@ -599,7 +599,7 @@ class _Ok(BaseHTTPRequestHandler):
 
 
 def _write(root: Path, port: int, chat_fn: str, web_fn: str) -> None:
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         f"""
 version: 1
 policy: L1
@@ -636,7 +636,7 @@ targets:
 def test_trivy_and_osv_scanner_are_named_in_the_scan_output(
     tmp_path: Path, monkeypatch: object
 ) -> None:
-    (tmp_path / "insidia.yaml").write_text(
+    (tmp_path / "argus.yaml").write_text(
         "version: 1\npolicy: L1\ncoverage: thorough\nscope:\n"
         "  - host: 127.0.0.1\ntargets:\n  repo:\n    kind: repo\n    path: .\n"
     )
@@ -648,43 +648,43 @@ def test_trivy_and_osv_scanner_are_named_in_the_scan_output(
         if family != "deps.sca":
             return []
         return [
-            Capability("deps.sca", "trivy", "insidia.deps.sca", 40, False, True),
-            Capability("deps.sca", "osv-scanner", "insidia.deps.sca", 30, False, True),
+            Capability("deps.sca", "trivy", "argus.deps.sca", 40, False, True),
+            Capability("deps.sca", "osv-scanner", "argus.deps.sca", 30, False, True),
         ]
 
     def fake_run(*_args: object, **_kwargs: object) -> Attempt:
         return Attempt()
 
-    monkeypatch.setattr("insidia.scan.select", fake_select)  # type: ignore[attr-defined]
-    monkeypatch.setattr("insidia.scan.run", fake_run)  # type: ignore[attr-defined]
-    monkeypatch.delenv("INSIDIA_VULN_DB", raising=False)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.scan.select", fake_select)  # type: ignore[attr-defined]
+    monkeypatch.setattr("argus.scan.run", fake_run)  # type: ignore[attr-defined]
+    monkeypatch.delenv("ARGUS_VULN_DB", raising=False)  # type: ignore[attr-defined]
     events: list[Event] = []
     outcome = execute(
-        load_project(tmp_path / "insidia.yaml"), tmp_path, progress=events.append
+        load_project(tmp_path / "argus.yaml"), tmp_path, progress=events.append
     )
     assert outcome.notes == ()
     assert [event.detail for event in events if event.kind == "note"] == []
-    monkeypatch.setenv("INSIDIA_VULN_DB", "1")  # type: ignore[attr-defined]
+    monkeypatch.setenv("ARGUS_VULN_DB", "1")  # type: ignore[attr-defined]
     opted: list[Event] = []
     opted_in = execute(
-        load_project(tmp_path / "insidia.yaml"), tmp_path, progress=opted.append
+        load_project(tmp_path / "argus.yaml"), tmp_path, progress=opted.append
     )
     assert opted_in.notes == (
         "trivy downloads a vulnerability database from mirror.gcr.io and ghcr.io "
-        "because INSIDIA_VULN_DB=1",
+        "because ARGUS_VULN_DB=1",
         "osv-scanner downloads a vulnerability database from api.osv.dev "
-        "because INSIDIA_VULN_DB=1",
+        "because ARGUS_VULN_DB=1",
     )
     assert [event.detail for event in opted if event.kind == "note"] == list(opted_in.notes)
 
 
 def _latest(root: Path, name: str) -> Path:
-    runs = sorted((root / ".insidia" / "runs").iterdir())
+    runs = sorted((root / ".argus" / "runs").iterdir())
     return runs[-1] / name
 
 
 def _finished_runs(root: Path) -> list[Path]:
-    runs = root / ".insidia" / "runs"
+    runs = root / ".argus" / "runs"
     return [
         path
         for path in runs.iterdir()

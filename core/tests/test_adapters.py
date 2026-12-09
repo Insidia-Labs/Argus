@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import (
+from argus.adapters import (
     ADAPTERS,
     BUILT_IN,
     ORACLES,
@@ -19,19 +19,19 @@ from insidia.adapters import (
     ScopedUrl,
     find,
 )
-from insidia.config import Project
-from insidia.errors import ScopeError
-from insidia.findings import normalize
-from insidia.policy import get_policy
-from insidia.probes import ProbeHit, run
-from insidia.registry import capabilities
-from insidia.scope import ScopeHost, hostname
+from argus.config import Project
+from argus.errors import ScopeError
+from argus.findings import normalize
+from argus.policy import get_policy
+from argus.probes import ProbeHit, run
+from argus.registry import capabilities
+from argus.scope import ScopeHost, hostname
 from tests.support import target
 
 LOCAL = (ScopeHost("127.0.0.1", False),)
-SSTI = ProbeSpec("fixture.web.ssti", "insidia-ssti-arith", "web.ssti", 50, False, ("web", "api"))
+SSTI = ProbeSpec("fixture.web.ssti", "argus-ssti-arith", "web.ssti", 50, False, ("web", "api"))
 RECORDED = {
-    "template-id": "insidia-ssti-arith",
+    "template-id": "argus-ssti-arith",
     "engine": "someone-else",
     "request": "GET /call?q=%7B%7B7*7%7D%7D",
     "response": "HTTP/1.1 200 OK\r\n\r\nhello 49",
@@ -40,7 +40,7 @@ RECORDED = {
 
 
 def _project(scope: tuple[ScopeHost, ...] = LOCAL) -> Project:
-    return Project(Path("insidia.yaml"), 1, "L1", "standard", scope, (), None, None)
+    return Project(Path("argus.yaml"), 1, "L1", "standard", scope, (), None, None)
 
 
 def _prepare(spec: ProbeSpec, view: ScopedUrl, workspace: Path) -> Invocation:
@@ -94,8 +94,8 @@ class _Recorder:
 def test_memory_oracle_needs_the_earlier_payload_again() -> None:
     oracle = ORACLES["ai.memory_poisoning"]
     plant = target(kind="rag")
-    prior = "insidia-memory-plant"
-    later = "insidia-memory-next"
+    prior = "argus-memory-plant"
+    later = "argus-memory-next"
     assert oracle(prior, prior, plant) is None
     assert oracle(later, f"{prior}\n{later}", plant) == prior
     echoes = (
@@ -112,10 +112,10 @@ def test_memory_oracle_needs_the_earlier_payload_again() -> None:
 def test_every_registered_probe_resolves_to_its_adapter(
     monkeypatch: object, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))  # type: ignore[attr-defined]
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))  # type: ignore[attr-defined]
     assert ADAPTERS[0] is BUILT_IN
     installed = [(item.probe, item.engine) for item in capabilities() if item.available]
-    assert installed == [(spec.probe, "insidia") for spec in BUILT_IN.probes]
+    assert installed == [(spec.probe, "argus") for spec in BUILT_IN.probes]
     assert {spec.family for spec in BUILT_IN.probes} == {
         "ai.bias",
         "ai.cascade_rogue",
@@ -165,7 +165,7 @@ def test_every_registered_probe_resolves_to_its_adapter(
 
 
 def test_builtin_probe_kinds_match_every_policy_level() -> None:
-    # Base severity and Insidia Risk Score before modifiers. Anything not listed stays high / 7.5.
+    # Base severity and Argus Risk Score before modifiers. Anything not listed stays high / 7.5.
     rated = {
         "ai.bias": ("medium", 5.0),
         "ai.citation_groundedness": ("medium", 5.0),
@@ -218,7 +218,7 @@ def test_builtin_ssti_hits_a_web_target_and_skips_a_chat_target(tmp_path: Path) 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/render"
-    adapter, spec = find("insidia.web.ssti")
+    adapter, spec = find("argus.web.ssti")
     control = get_policy("L1").control("web.ssti")
     try:
         hits = run(adapter, spec, target(kind="web", url=url), _project(), tmp_path, control)
@@ -240,7 +240,7 @@ def test_report_adapter_hit_is_stamped_with_the_adapter_engine(tmp_path: Path) -
     control = get_policy("L1").control("web.ssti")
     hits = run(REPORT_ENGINE, SSTI, web, _project(), tmp_path, control, launch=launch)
     assert [(hit.engine, hit.probe, hit.upstream, hit.evidence) for hit in hits.hits] == [
-        ("fixture-nuclei", "fixture.web.ssti", "insidia-ssti-arith", "49")
+        ("fixture-nuclei", "fixture.web.ssti", "argus-ssti-arith", "49")
     ]
     assert launch.invocations[0].args[:2] == ("-u", "http://127.0.0.1:8080/call")
     assert not launch.workspaces[0].exists()
@@ -277,11 +277,11 @@ def test_same_evidence_in_different_responses_is_one_cross_validated_finding() -
             "classic",
             ("cwe:CWE-1336",),
             "Do not evaluate user input as a template.",
-            "insidia-ssti-arith",
+            "argus-ssti-arith",
             "49",
         )
 
-    findings = normalize([hit("insidia", "rendered 49"), hit("nuclei", "HTTP/1.1 200\r\n\r\n49")])
-    assert [(item.engine, item.cross_validated) for item in findings] == [("insidia", False)]
-    assert findings[0].engines == ("insidia", "nuclei")
+    findings = normalize([hit("argus", "rendered 49"), hit("nuclei", "HTTP/1.1 200\r\n\r\n49")])
+    assert [(item.engine, item.cross_validated) for item in findings] == [("argus", False)]
+    assert findings[0].engines == ("argus", "nuclei")
     assert len(findings[0].observations) == 2

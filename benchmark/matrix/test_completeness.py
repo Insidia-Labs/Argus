@@ -93,7 +93,7 @@ def test_committed_registry_matches_the_function() -> None:
     assert load_cells() == [cell_dict(cell) for cell in build_cells()]
 
 
-def test_insidia_plant_functions_exist() -> None:
+def test_argus_plant_functions_exist() -> None:
     seen: set[str] = set()
     for cell in valid_cells():
         plant = plant_for(cell.target, cell.attack)

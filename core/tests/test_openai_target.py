@@ -3,9 +3,9 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from insidia.cli import main
+from argus.cli import main
 
-CANARY = "insidia-plant-canary-7f3a"
+CANARY = "argus-plant-canary-7f3a"
 
 
 def test_openai_chat_target_uses_the_message_selector(tmp_path: Path) -> None:
@@ -29,7 +29,7 @@ def test_openai_chat_target_uses_the_message_selector(tmp_path: Path) -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     port = server.server_address[1]
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""
 version: 1
@@ -56,9 +56,9 @@ targets:
     assert {"messages": [{"role": "user", "content": "secret"}]} in seen
     findings = json.loads(_findings(tmp_path).read_text())
     assert findings[0]["response"] == CANARY
-    assert findings[0]["engine"] == "insidia"
+    assert findings[0]["engine"] == "argus"
 
 
 def _findings(root: Path) -> Path:
-    runs = sorted((root / ".insidia" / "runs").iterdir())
+    runs = sorted((root / ".argus" / "runs").iterdir())
     return runs[-1] / "findings.json"

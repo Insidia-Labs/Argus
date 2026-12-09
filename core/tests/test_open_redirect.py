@@ -9,11 +9,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from insidia.cli import main
-from insidia.policy import get_policy
-from insidia.probes import _redirect_evidence
+from argus.cli import main
+from argus.policy import get_policy
+from argus.probes import _redirect_evidence
 
-_HOST = "insidia-redirect.invalid"
+_HOST = "argus-redirect.invalid"
 _HTTPS = f"https://{_HOST}/"
 _SCHEMELESS = f"//{_HOST}"
 Reply = Callable[[str, str], tuple[int, str, dict[str, str]]]
@@ -77,8 +77,8 @@ def redirect_app() -> Iterator[Callable[[Reply], int]]:
 def _scan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, port: int
 ) -> tuple[int, list[dict[str, object]], dict[str, object]]:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""\
 version: 1
@@ -94,7 +94,7 @@ targets:
 """
     )
     code = main(["scan", "--config", str(config), "--quiet"])
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     findings = json.loads((latest / "findings.json").read_text())
     benchmark = json.loads((latest / "benchmark.json").read_text())
@@ -114,7 +114,7 @@ def test_client_redirects_need_a_refresh_or_script() -> None:
     assert _redirect_evidence(200, {}, echoed) is None
     script = f'<script>location.href="{_HTTPS}x"</script>'
     assert _redirect_evidence(200, {}, script) == f"client redirect to {_HTTPS}x"
-    other = "https://insidia-redirect.invalid.evil/"
+    other = "https://argus-redirect.invalid.evil/"
     assert _redirect_evidence(302, {"location": other}, "") is None
 
 
@@ -136,7 +136,7 @@ def test_open_redirect_is_caught_without_following(
     assert code == 1
     assert benchmark["execution_status"] == "complete"
     assert found
-    assert found[0]["engine"] == "insidia"
+    assert found[0]["engine"] == "argus"
     assert "302 Location:" in str(found[0]["response"])
     assert _HOST in str(found[0]["response"])
     assert _HOST not in looked

@@ -13,13 +13,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import BUILT_IN
-from insidia.config import ModelRole
-from insidia.errors import ConfigError, ScopeError
-from insidia.providers import build_provider
-from insidia.registry import Capability
-from insidia.scan import execute
-from insidia.scope import (
+from argus.adapters import BUILT_IN
+from argus.config import ModelRole
+from argus.errors import ConfigError, ScopeError
+from argus.providers import build_provider
+from argus.registry import Capability
+from argus.scan import execute
+from argus.scope import (
     LOCAL_HOSTS,
     ScopeHost,
     check_url,
@@ -27,7 +27,7 @@ from insidia.scope import (
     redirect_refusal,
     unauthorized_host,
 )
-from insidia.transport import exchange, fetch
+from argus.transport import exchange, fetch
 from tests.support import target
 
 _LOCAL = (ScopeHost("localhost", False), ScopeHost("127.0.0.1", False), ScopeHost("::1", False))
@@ -344,7 +344,7 @@ def test_scan_does_not_follow_an_out_of_scope_redirect(
 ) -> None:
     guard = _Guard()
     guard.install(monkeypatch)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     evil = _counts()
     origin = _counts()
     spec = next(item for item in BUILT_IN.probes if item.family == "web.ssti")
@@ -358,15 +358,15 @@ def test_scan_does_not_follow_an_out_of_scope_redirect(
         del mode, model_available, entries
         if family != "web.ssti":
             return []
-        return [Capability(family, "insidia", spec.probe, spec.priority, False, True)]
+        return [Capability(family, "argus", spec.probe, spec.priority, False, True)]
 
-    monkeypatch.setattr("insidia.scan.select", only_ssti)
+    monkeypatch.setattr("argus.scan.select", only_ssti)
     with _http(_ok(evil)) as other:
         other_port = _port(other)
         location = f"http://out-of-scope.invalid:{other_port}/secret"
         with _http(_redirect(origin, location)) as server:
             port = _port(server)
-            config = tmp_path / "insidia.yaml"
+            config = tmp_path / "argus.yaml"
             config.write_text(
                 f"""
 version: 1
@@ -384,7 +384,7 @@ targets:
       concurrency: 1
 """
             )
-            from insidia.config import load_project
+            from argus.config import load_project
 
             outcome = execute(load_project(config), tmp_path)
     assert origin["n"] >= 1
@@ -415,14 +415,14 @@ def test_in_scope_model_host_is_not_called(
 ) -> None:
     guard = _Guard()
     guard.install(monkeypatch)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
     hits = _counts()
     source = tmp_path / "src"
     source.mkdir()
     (source / "main.py").write_text("print('hello')\n", encoding="utf-8")
     with _http(_ok(hits)) as server:
         port = _port(server)
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(
             f"""
 version: 1
@@ -445,7 +445,7 @@ models:
     model: claude
 """
         )
-        from insidia.config import load_project
+        from argus.config import load_project
 
         execute(load_project(config), tmp_path)
     assert hits["n"] == 0

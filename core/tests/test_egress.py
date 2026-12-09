@@ -13,12 +13,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import ADAPTERS, Invocation, RelayAdapter, RelayEndpoint, ScopedUrl
-from insidia.egress import confine, current_gate, engine_proxy_args
-from insidia.errors import EngineFailed, ScopeError
-from insidia.process import child_env, launch_installed
-from insidia.scope import ScopeHost
-from insidia.transport import fetch
+from argus.adapters import ADAPTERS, Invocation, RelayAdapter, RelayEndpoint, ScopedUrl
+from argus.egress import confine, current_gate, engine_proxy_args
+from argus.errors import EngineFailed, ScopeError
+from argus.process import child_env, launch_installed
+from argus.scope import ScopeHost
+from argus.transport import fetch
 
 _LOCAL = (ScopeHost("localhost", False), ScopeHost("127.0.0.1", False), ScopeHost("::1", False))
 
@@ -157,7 +157,7 @@ def test_a_scan_refuses_localhost_before_contact(
     box = _box()
     with _http(box) as server:
         port = _port(server)
-        config = tmp_path / "insidia.yaml"
+        config = tmp_path / "argus.yaml"
         config.write_text(
             f"""
 version: 1
@@ -173,8 +173,8 @@ targets:
 """,
             encoding="utf-8",
         )
-        from insidia.config import load_project
-        from insidia.scan import execute
+        from argus.config import load_project
+        from argus.scan import execute
 
         with pytest.raises(ScopeError, match="resolved outside loopback"):
             execute(load_project(config), tmp_path)
@@ -205,7 +205,7 @@ def test_proxy_forwards_an_in_scope_request_and_blocks_the_rest() -> None:
 
 
 def _assert_connect_blocked(gate: object, port: int) -> None:
-    from insidia.egress import Gate
+    from argus.egress import Gate
 
     assert isinstance(gate, Gate)
     mark = gate.mark()
@@ -320,7 +320,7 @@ def test_confinement_points_children_at_the_proxy_and_drops_a_caller_proxy() -> 
         assert env["HTTP_PROXY"] == gate.url
         assert env["HTTPS_PROXY"] == gate.url
         assert env["ALL_PROXY"] == gate.url
-        assert env["INSIDIA_EGRESS_PROXY"] == gate.url
+        assert env["ARGUS_EGRESS_PROXY"] == gate.url
         assert "evil.example" not in env["HTTP_PROXY"]
         assert "NO_PROXY" not in env
         assert "no_proxy" not in env

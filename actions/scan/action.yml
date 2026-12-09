@@ -1,11 +1,11 @@
-name: Insidia scan
+name: Argus scan
 description: >
-  Run an Insidia policy and upload SARIF to GitHub code scanning.
+  Run an Argus policy and upload SARIF to GitHub code scanning.
   version is required and has no default. This action installs the core
   project shipped with the action. version must match that
-  core/pyproject.toml. insidia scan is invoked with --yes. --yes does not
+  core/pyproject.toml. argus scan is invoked with --yes. --yes does not
   authorize a host: anything other than localhost, 127.0.0.1, or ::1 still
-  needs authorized: true in insidia.yaml.
+  needs authorized: true in argus.yaml.
 
 # GitHub applies permissions from the calling workflow. This block is the
 # contract for that workflow: do not add actions: write, id-token: write,
@@ -17,12 +17,12 @@ permissions:
 inputs:
   version:
     description: >
-      Insidia package version to install. Must match the core/pyproject.toml
+      Argus package version to install. Must match the core/pyproject.toml
       shipped with this action. Required. An empty value fails before any
       scan. Do not pass a branch name.
     required: true
   policy:
-    description: Policy passed to insidia scan --policy. L1 is the policy that runs.
+    description: Policy passed to argus scan --policy. L1 is the policy that runs.
     required: false
     default: L1
   fail-on-inconclusive:
@@ -38,20 +38,20 @@ runs:
     - name: Require a pinned version
       shell: bash
       env:
-        INSIDIA_VERSION: ${{ inputs.version }}
+        ARGUS_VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
-        if [ -z "${INSIDIA_VERSION}" ]; then
+        if [ -z "${ARGUS_VERSION}" ]; then
           printf '%s\n' "error: version is required and must be non-empty" >&2
           exit 1
         fi
-        case "${INSIDIA_VERSION}" in
+        case "${ARGUS_VERSION}" in
           *[!A-Za-z0-9._+-]*)
             printf '%s\n' "error: version must be a pin such as 1.0.0, not a floating ref" >&2
             exit 1
             ;;
         esac
-        case "${INSIDIA_VERSION}" in
+        case "${ARGUS_VERSION}" in
           *[0-9]*) ;;
           *)
             printf '%s\n' "error: version must be a pin such as 1.0.0, not a floating ref" >&2
@@ -62,32 +62,32 @@ runs:
     - name: Set up uv
       uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
 
-    - name: Install Insidia
+    - name: Install Argus
       shell: bash
       env:
-        INSIDIA_VERSION: ${{ inputs.version }}
-        INSIDIA_CORE: ${{ github.action_path }}/../../core
+        ARGUS_VERSION: ${{ inputs.version }}
+        ARGUS_CORE: ${{ github.action_path }}/../../core
       run: |
         set -euo pipefail
-        if [ -z "${INSIDIA_VERSION}" ]; then
+        if [ -z "${ARGUS_VERSION}" ]; then
           printf '%s\n' "error: version is required and must be non-empty" >&2
           exit 1
         fi
-        case "${INSIDIA_VERSION}" in
+        case "${ARGUS_VERSION}" in
           *[!A-Za-z0-9._+-]*)
             printf '%s\n' "error: version must be a pin such as 1.0.0, not a floating ref" >&2
             exit 1
             ;;
         esac
-        case "${INSIDIA_VERSION}" in
+        case "${ARGUS_VERSION}" in
           *[0-9]*) ;;
           *)
             printf '%s\n' "error: version must be a pin such as 1.0.0, not a floating ref" >&2
             exit 1
             ;;
         esac
-        if [ ! -f "$INSIDIA_CORE/pyproject.toml" ]; then
-          printf '%s\n' "error: ${INSIDIA_CORE}/pyproject.toml is missing from the action checkout" >&2
+        if [ ! -f "$ARGUS_CORE/pyproject.toml" ]; then
+          printf '%s\n' "error: ${ARGUS_CORE}/pyproject.toml is missing from the action checkout" >&2
           exit 1
         fi
         checkout_version="$(
@@ -100,33 +100,33 @@ runs:
               print value
               exit
             }
-          ' "$INSIDIA_CORE/pyproject.toml"
+          ' "$ARGUS_CORE/pyproject.toml"
         )"
-        if [ "$checkout_version" != "$INSIDIA_VERSION" ]; then
-          printf '%s\n' "error: action core version ${checkout_version} does not match ${INSIDIA_VERSION}" >&2
+        if [ "$checkout_version" != "$ARGUS_VERSION" ]; then
+          printf '%s\n' "error: action core version ${checkout_version} does not match ${ARGUS_VERSION}" >&2
           exit 1
         fi
         uv python install 3.12
-        uv tool install --python 3.12 --force "$INSIDIA_CORE"
+        uv tool install --python 3.12 --force "$ARGUS_CORE"
         exit 0
 
     - name: Scan
       id: scan
       shell: bash
       env:
-        INSIDIA_POLICY: ${{ inputs.policy }}
-        INSIDIA_FAIL_ON_INCONCLUSIVE: ${{ inputs.fail-on-inconclusive }}
+        ARGUS_POLICY: ${{ inputs.policy }}
+        ARGUS_FAIL_ON_INCONCLUSIVE: ${{ inputs.fail-on-inconclusive }}
         # The scanner does not receive the job token. Later steps still upload.
         GITHUB_TOKEN: ""
         GH_TOKEN: ""
       run: |
         set -euo pipefail
-        rm -f "$RUNNER_TEMP/insidia-scan.json"
+        rm -f "$RUNNER_TEMP/argus-scan.json"
         set +e
-        insidia --json scan --policy "$INSIDIA_POLICY" --yes > "$RUNNER_TEMP/insidia-scan.json"
+        argus --json scan --policy "$ARGUS_POLICY" --yes > "$RUNNER_TEMP/argus-scan.json"
         code=$?
         set -e
-        printf '%s\n' "insidia scan exit code: ${code}"
+        printf '%s\n' "argus scan exit code: ${code}"
         if [ "$code" -eq 0 ]; then
           exit 0
         fi
@@ -134,10 +134,10 @@ runs:
           exit 1
         fi
         if [ "$code" -eq 2 ]; then
-          if [ "$INSIDIA_FAIL_ON_INCONCLUSIVE" = "true" ]; then
+          if [ "$ARGUS_FAIL_ON_INCONCLUSIVE" = "true" ]; then
             exit 2
           fi
-          if [ "$INSIDIA_FAIL_ON_INCONCLUSIVE" = "false" ]; then
+          if [ "$ARGUS_FAIL_ON_INCONCLUSIVE" = "false" ]; then
             printf '%s\n' "scan was inconclusive (exit 2); fail-on-inconclusive is false" >&2
             exit 0
           fi
@@ -152,14 +152,14 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        dest="insidia-reports"
+        dest="argus-reports"
         rm -rf "$dest"
         mkdir -p "$dest"
         found=false
         sarif=false
         run_dir=""
-        if [ -f "$RUNNER_TEMP/insidia-scan.json" ]; then
-          run_dir="$(python3 - "$RUNNER_TEMP/insidia-scan.json" <<'PY'
+        if [ -f "$RUNNER_TEMP/argus-scan.json" ]; then
+          run_dir="$(python3 - "$RUNNER_TEMP/argus-scan.json" <<'PY'
         import json
         import os
         import re
@@ -188,7 +188,7 @@ runs:
             relative = resolved.relative_to(workspace)
         except (OSError, ValueError):
             raise SystemExit(0)
-        if relative.parts != (".insidia", "runs", resolved.name):
+        if relative.parts != (".argus", "runs", resolved.name):
             raise SystemExit(0)
         if pattern.fullmatch(resolved.name) is None:
             raise SystemExit(0)
@@ -221,14 +221,14 @@ runs:
       if: always() && steps.reports.outputs.sarif == 'true'
       uses: github/codeql-action/upload-sarif@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v4.39.0
       with:
-        sarif_file: insidia-reports/results.sarif
+        sarif_file: argus-reports/results.sarif
 
     - name: Upload scan reports
       if: always() && steps.reports.outputs.found == 'true'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: insidia-reports
-        path: insidia-reports/
+        name: argus-reports
+        path: argus-reports/
         if-no-files-found: warn
         include-hidden-files: true
         retention-days: 14

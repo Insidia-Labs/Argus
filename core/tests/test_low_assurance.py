@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.probes import Attempt
-from insidia.registry import Capability
-from insidia.runstore import verdict_text, write_run
+from argus.cli import main
+from argus.probes import Attempt
+from argus.registry import Capability
+from argus.runstore import verdict_text, write_run
 
 _REASON = "gitleaks read only the baseline file"
 
@@ -155,7 +155,7 @@ def _scan(
 ) -> int:
     source = tmp_path / "src"
     source.mkdir()
-    (tmp_path / "insidia.yaml").write_text(
+    (tmp_path / "argus.yaml").write_text(
         """\
 version: 1
 policy: L1
@@ -181,11 +181,11 @@ targets:
         if family != "code.secrets":
             return []
         chosen = [
-            Capability("code.secrets", "insidia", "insidia.code.secrets", 100, False, True)
+            Capability("code.secrets", "argus", "argus.code.secrets", 100, False, True)
         ]
         if limited:
             chosen.append(
-                Capability("code.secrets", "gitleaks", "insidia.code.secrets", 50, False, True)
+                Capability("code.secrets", "gitleaks", "argus.code.secrets", 50, False, True)
             )
         return chosen
 
@@ -195,16 +195,16 @@ targets:
             return Attempt(untested=_REASON)
         return Attempt()
 
-    monkeypatch.setattr("insidia.scan.select", select)
-    monkeypatch.setattr("insidia.scan.run", run)
-    command = ["scan", "--config", str(tmp_path / "insidia.yaml"), "--no-color"]
+    monkeypatch.setattr("argus.scan.select", select)
+    monkeypatch.setattr("argus.scan.run", run)
+    command = ["scan", "--config", str(tmp_path / "argus.yaml"), "--no-color"]
     if as_json:
         command.append("--json")
     return main(command)
 
 
 def _latest(tmp_path: Path) -> Path:
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     return max(path for path in runs.iterdir() if path.is_dir() and not path.name.startswith("."))
 
 

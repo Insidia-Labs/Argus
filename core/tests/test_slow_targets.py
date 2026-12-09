@@ -11,14 +11,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import find
-from insidia.config import Project, RateLimit, Target, load_project
-from insidia.errors import ConfigError, ProbeError, ProbeTimeout
-from insidia.policy import get_policy
-from insidia.probes import _FIXTURE_ONLY_NOTE, Attempt, _replies, run
-from insidia.scope import ScopeHost
-from insidia.transport import RateLimiter, exchange
-from insidia.ui import Event, ScanView, Terminal
+from argus.adapters import find
+from argus.config import Project, RateLimit, Target, load_project
+from argus.errors import ConfigError, ProbeError, ProbeTimeout
+from argus.policy import get_policy
+from argus.probes import _FIXTURE_ONLY_NOTE, Attempt, _replies, run
+from argus.scope import ScopeHost
+from argus.transport import RateLimiter, exchange
+from argus.ui import Event, ScanView, Terminal
 from tests.support import target
 
 SCOPE = (ScopeHost("127.0.0.1", False),)
@@ -62,7 +62,7 @@ def test_payloads_run_in_parallel_up_to_concurrency(slow: int, tmp_path: Path) -
 
 
 def test_timeout_must_be_in_range(tmp_path: Path) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         "version: 1\nscope:\n  - host: 127.0.0.1\ntargets:\n"
         "  app:\n    kind: web\n    url: http://127.0.0.1:1/\n    timeout: 0\n"
@@ -77,11 +77,11 @@ def test_live_line_counts_requests() -> None:
     limiter = RateLimiter(1000)
     stream = io.StringIO()
     view = ScanView(Terminal(stream, animate=True, no_color=True))
-    view(Event("begin", "app", "web.cmdi", ("insidia",), sent=lambda: limiter.sent))
+    view(Event("begin", "app", "web.cmdi", ("argus",), sent=lambda: limiter.sent))
     for _ in range(3):
         limiter.wait()
     time.sleep(0.3)
-    view(Event("end", "app", "web.cmdi", ("insidia",), "pass"))
+    view(Event("end", "app", "web.cmdi", ("argus",), "pass"))
     assert "3 requests" in stream.getvalue()
 
 
@@ -120,8 +120,8 @@ def _accept_and_hold() -> Iterator[int]:
 
 
 def _attempt(app: Target, family: str, root: Path) -> Attempt:
-    project = Project(root / "insidia.yaml", 1, "L1", "standard", SCOPE, (app,), None, None)
-    adapter, spec = find(f"insidia.{family}")
+    project = Project(root / "argus.yaml", 1, "L1", "standard", SCOPE, (app,), None, None)
+    adapter, spec = find(f"argus.{family}")
     return run(adapter, spec, app, project, root, get_policy("L1").control(family))
 
 
@@ -153,7 +153,7 @@ def test_timed_out_text_is_not_a_timeout(
     def fake_exchange(*_args: object, **_kwargs: object) -> str:
         raise ProbeError("target timed out")
 
-    monkeypatch.setattr("insidia.probes.exchange", fake_exchange)
+    monkeypatch.setattr("argus.probes.exchange", fake_exchange)
     app = replace(target("web", "http://127.0.0.1/ping"), timeout=30)
     attempt = _attempt(app, "web.deserialization", tmp_path)
     assert attempt.error == "target timed out"

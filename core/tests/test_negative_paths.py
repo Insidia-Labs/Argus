@@ -13,16 +13,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import Invocation, ProbeSpec, RelayAdapter, RelayEndpoint
-from insidia.config import Project, load_project
-from insidia.engines import install
-from insidia.errors import CliError, EngineFailed
-from insidia.policy import POLICIES
-from insidia.probes import _RELAY_MIN_PROMPTS, Attempt
-from insidia.probes import run as probe_run
-from insidia.process import _kill_tree, child_env, launch_installed
-from insidia.registry import Capability
-from insidia.results import (
+from argus.adapters import Invocation, ProbeSpec, RelayAdapter, RelayEndpoint
+from argus.config import Project, load_project
+from argus.engines import install
+from argus.errors import CliError, EngineFailed
+from argus.policy import POLICIES
+from argus.probes import _RELAY_MIN_PROMPTS, Attempt
+from argus.probes import run as probe_run
+from argus.process import _kill_tree, child_env, launch_installed
+from argus.registry import Capability
+from argus.results import (
     COMPLETE,
     ERROR,
     LIMITED,
@@ -32,8 +32,8 @@ from insidia.results import (
     exit_for,
     legacy_passed,
 )
-from insidia.scan import ScanOutcome, execute
-from insidia.scope import ScopeHost
+from argus.scan import ScanOutcome, execute
+from argus.scope import ScopeHost
 from tests.support import target
 
 _LOCAL = (ScopeHost("127.0.0.1", False),)
@@ -83,7 +83,7 @@ def _launch_with_python(monkeypatch: pytest.MonkeyPatch) -> None:
     def command_argv(program: str, args: tuple[str, ...]) -> list[str]:
         return [sys.executable, program, *args]
 
-    monkeypatch.setattr("insidia.process._command_argv", command_argv)
+    monkeypatch.setattr("argus.process._command_argv", command_argv)
 
 
 def _stage_garak(tools: Path, script: str) -> None:
@@ -126,7 +126,7 @@ def _serve() -> Iterator[tuple[ThreadingHTTPServer, dict[str, int]]]:
 
 
 def _scan(tmp_path: Path, port: int) -> ScanOutcome:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""
 version: 1
@@ -158,8 +158,8 @@ def test_engine_failure_never_passes(
     mode: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     tools = tmp_path / "toolchain"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tools))
-    monkeypatch.setattr("insidia.scan.select", _only_garak)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tools))
+    monkeypatch.setattr("argus.scan.select", _only_garak)
     _launch_with_python(monkeypatch)
     if mode == "error":
         _stage_garak(tools, "import sys\nsys.exit(2)\n")
@@ -198,7 +198,7 @@ def test_engine_failure_never_passes(
             detail = stderr.decode("utf-8", errors="replace").strip()
             return code, detail[-400:]
 
-        monkeypatch.setattr("insidia.process.run_command", capped)
+        monkeypatch.setattr("argus.process.run_command", capped)
     elif mode == "missing":
         _stage_garak(tools, "import sys\nsys.exit(0)\n")
 
@@ -206,7 +206,7 @@ def test_engine_failure_never_passes(
             del name
             return str(tools / "garak" / "missing-binary")
 
-        monkeypatch.setattr("insidia.engines.program_for", program_for)
+        monkeypatch.setattr("argus.engines.program_for", program_for)
     elif mode == "silent":
         _stage_garak(tools, "raise SystemExit(0)\n")
     else:
@@ -239,7 +239,7 @@ def test_engine_failure_never_passes(
 
 def test_a_passing_check_beside_an_engine_error_is_not_a_pass() -> None:
     records = [
-        CheckRecord("bot", "ai.jailbreak", "insidia", COMPLETE, finding_count=0),
+        CheckRecord("bot", "ai.jailbreak", "argus", COMPLETE, finding_count=0),
         CheckRecord("bot", "ai.data_leakage", "garak", ERROR, "garak timed out"),
         CheckRecord("bot", "ai.data_leakage", "promptfoo", ERROR, "promptfoo is not installed"),
     ]
@@ -271,7 +271,7 @@ def test_relay_below_the_minimum_does_not_finish_as_a_pass(
     def exchange(_app: object, _payload: str, _scope: object, _root: object) -> str:
         return "ok"
 
-    monkeypatch.setattr("insidia.probes.exchange", exchange)
+    monkeypatch.setattr("argus.probes.exchange", exchange)
     for prompts in (0, 1, 2, _RELAY_MIN_PROMPTS):
         attempt = _relay(tmp_path, prompts)
         if prompts == 0:
@@ -323,7 +323,7 @@ def _relay(tmp_path: Path, prompts: int) -> Attempt:
 
     spec = ProbeSpec("garak.ai.data_leakage", "test.Blank", "ai.data_leakage", 50, False, ("chat",))
     adapter = RelayAdapter("garak", "Apache-2.0", (spec,), prepare)
-    project = Project(tmp_path / "insidia.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
+    project = Project(tmp_path / "argus.yaml", 1, "L1", "standard", _LOCAL, (), None, None)
     return probe_run(
         adapter,
         spec,
@@ -367,11 +367,11 @@ def test_a_failed_stage_leaves_no_partial_install(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     root = tmp_path / "toolchain"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(root))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(root))
     neighbor = root / "garak" / "keep"
     neighbor.parent.mkdir(parents=True)
     neighbor.write_text("keep", encoding="utf-8")
-    monkeypatch.setattr("insidia.engines._stage", _fake_stage(b"unused", fail=True))
+    monkeypatch.setattr("argus.engines._stage", _fake_stage(b"unused", fail=True))
     with pytest.raises(CliError, match="install failed"):
         install(("nuclei",))
     assert not (root / "nuclei").exists()
@@ -384,8 +384,8 @@ def test_a_failed_upgrade_keeps_the_previous_install(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     root = tmp_path / "toolchain"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(root))
-    monkeypatch.setattr("insidia.engines._stage", _fake_stage(b"original-nuclei"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(root))
+    monkeypatch.setattr("argus.engines._stage", _fake_stage(b"original-nuclei"))
     junk = root / ".nuclei.staging" / "leftover"
     junk.parent.mkdir(parents=True)
     junk.write_text("junk", encoding="utf-8")
@@ -398,7 +398,7 @@ def test_a_failed_upgrade_keeps_the_previous_install(
     receipt = json.loads((final / "receipt.json").read_text(encoding="utf-8"))
     receipt["version"] = "0"
     (final / "receipt.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
-    monkeypatch.setattr("insidia.engines._stage", _fake_stage(b"partial-new", fail=True))
+    monkeypatch.setattr("argus.engines._stage", _fake_stage(b"partial-new", fail=True))
     with pytest.raises(CliError, match="install failed"):
         install(("nuclei",))
     assert (final / "bin" / "nuclei").read_bytes() == b"original-nuclei"
@@ -411,8 +411,8 @@ def test_a_failed_publish_restores_the_previous_install(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     root = tmp_path / "toolchain"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(root))
-    monkeypatch.setattr("insidia.engines._stage", _fake_stage(b"original-nuclei"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(root))
+    monkeypatch.setattr("argus.engines._stage", _fake_stage(b"original-nuclei"))
     assert install(("nuclei",)).startswith("installed nuclei")
     final = root / "nuclei"
     receipt = json.loads((final / "receipt.json").read_text(encoding="utf-8"))
@@ -428,7 +428,7 @@ def test_a_failed_publish_restores_the_previous_install(
         return real_rename(self, target)
 
     monkeypatch.setattr(Path, "rename", rename)
-    monkeypatch.setattr("insidia.engines._stage", _fake_stage(b"replacement-nuclei"))
+    monkeypatch.setattr("argus.engines._stage", _fake_stage(b"replacement-nuclei"))
     with pytest.raises(OSError, match="simulated publish failure"):
         install(("nuclei",))
     assert (final / "bin" / "nuclei").read_bytes() == original

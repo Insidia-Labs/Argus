@@ -11,7 +11,7 @@ from benchmark.matrix.registry import Cell
 
 _ROOT = Path(
     os.environ.get(
-        "INSIDIA_LOCAL_TARGETS",
+        "ARGUS_LOCAL_TARGETS",
         str(Path(__file__).resolve().parents[3] / "local-targets"),
     )
 )
@@ -113,7 +113,7 @@ def material_ready(cell: Cell) -> bool:
     """Fixture cells always run. Third-party cells need the local checkouts."""
     from benchmark.matrix.plants import plant_for
 
-    if plant_for(cell.target, cell.attack).location.startswith("benchmark/targets/insidia/"):
+    if plant_for(cell.target, cell.attack).location.startswith("benchmark/targets/argus/"):
         return True
     return _ROOT.is_dir()
 
@@ -138,7 +138,7 @@ def _scan_sources(cell: Cell) -> list[dict[str, object]]:
     from benchmark.harness.run_cell import ScanError, _run_scan
 
     sinks = _SINKS[(cell.target, cell.attack)]
-    with tempfile.TemporaryDirectory(prefix="insidia-upstream-") as name:
+    with tempfile.TemporaryDirectory(prefix="argus-upstream-") as name:
         root = Path(name)
         dest = root / "target"
         dest.mkdir()
@@ -148,15 +148,15 @@ def _scan_sources(cell: Cell) -> list[dict[str, object]]:
                 raise ScanError(f"{cell.cell_id} source {relative} is not available to scan")
             text = source.read_text(encoding="utf-8")
             (dest / Path(relative).name).write_text(text, encoding="utf-8")
-        (root / "insidia.yaml").write_text(_REPO_CONFIG, encoding="utf-8")
+        (root / "argus.yaml").write_text(_REPO_CONFIG, encoding="utf-8")
         toolchain = root / "toolchain"
         toolchain.mkdir()
-        previous = os.environ.get("INSIDIA_TOOLCHAIN")
-        os.environ["INSIDIA_TOOLCHAIN"] = str(toolchain)
+        previous = os.environ.get("ARGUS_TOOLCHAIN")
+        os.environ["ARGUS_TOOLCHAIN"] = str(toolchain)
         try:
             return _run_scan(root)
         finally:
             if previous is None:
-                os.environ.pop("INSIDIA_TOOLCHAIN", None)
+                os.environ.pop("ARGUS_TOOLCHAIN", None)
             else:
-                os.environ["INSIDIA_TOOLCHAIN"] = previous
+                os.environ["ARGUS_TOOLCHAIN"] = previous

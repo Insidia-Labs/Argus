@@ -1,10 +1,10 @@
-"""insidia init --url writes the app you name, and only a local host."""
+"""argus init --url writes the app you name, and only a local host."""
 
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.config import load_project
+from argus.cli import main
+from argus.config import load_project
 
 
 def test_init_url_writes_a_chat_target(
@@ -12,7 +12,7 @@ def test_init_url_writes_a_chat_target(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     assert main(["init", "--url", "http://127.0.0.1:8081/chat"]) == 0
-    project = load_project(tmp_path / "insidia.yaml")
+    project = load_project(tmp_path / "argus.yaml")
     target = project.targets[0]
     assert target.url == "http://127.0.0.1:8081/chat"
     assert target.kind == "chat"
@@ -27,10 +27,10 @@ def test_init_infers_kind_and_honours_an_override(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     assert main(["init", "--url", "http://127.0.0.1:5000/hello"]) == 0
-    assert load_project(tmp_path / "insidia.yaml").targets[0].kind == "web"
-    (tmp_path / "insidia.yaml").unlink()
+    assert load_project(tmp_path / "argus.yaml").targets[0].kind == "web"
+    (tmp_path / "argus.yaml").unlink()
     assert main(["init", "--url", "http://localhost:5000/v1/widgets", "--kind", "api"]) == 0
-    project = load_project(tmp_path / "insidia.yaml")
+    project = load_project(tmp_path / "argus.yaml")
     assert project.targets[0].kind == "api"
     assert project.targets[0].url == "http://localhost:5000/v1/widgets"
 
@@ -40,7 +40,7 @@ def test_init_refuses_a_remote_host(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     assert main(["init", "--url", "http://example.com/chat"]) == 2
-    assert not (tmp_path / "insidia.yaml").exists()
+    assert not (tmp_path / "argus.yaml").exists()
     captured = capsys.readouterr()
     assert "example.com" in captured.out
     assert "authorized: true" in captured.out
@@ -52,9 +52,9 @@ def test_init_without_url_tells_you_to_set_the_target(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     assert main(["init"]) == 0
-    project = load_project(tmp_path / "insidia.yaml")
+    project = load_project(tmp_path / "argus.yaml")
     assert project.targets[0].url == "http://127.0.0.1:8080/chat"
     out = capsys.readouterr().out
     assert "targets.app.url" in out
     assert "http://127.0.0.1:8080/chat" in out
-    assert "insidia init --url http://127.0.0.1:PORT/path" in out
+    assert "argus init --url http://127.0.0.1:PORT/path" in out

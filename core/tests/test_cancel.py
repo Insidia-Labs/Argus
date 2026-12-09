@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.probes import Attempt
+from argus.cli import main
+from argus.probes import Attempt
 
 _CONFIG = """\
 version: 1
@@ -21,8 +21,8 @@ def test_ctrl_c_saves_a_cancelled_run_and_exits_130(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
+    config = tmp_path / "argus.yaml"
     config.write_text(_CONFIG)
     calls: list[str] = []
 
@@ -32,14 +32,14 @@ def test_ctrl_c_saves_a_cancelled_run_and_exits_130(
             raise KeyboardInterrupt
         return Attempt()
 
-    monkeypatch.setattr("insidia.scan.run", interrupt_second)
-    monkeypatch.setattr("insidia.scan.preflight", lambda *_args: "")
+    monkeypatch.setattr("argus.scan.run", interrupt_second)
+    monkeypatch.setattr("argus.scan.preflight", lambda *_args: "")
     assert main(["scan", "--config", str(config)]) == 130
     captured = capsys.readouterr()
     assert "Traceback" not in captured.err
     assert "Scan cancelled" in captured.err
     assert "Scan cancelled" in captured.out
-    runs = list((tmp_path / ".insidia" / "runs").iterdir())
+    runs = list((tmp_path / ".argus" / "runs").iterdir())
     assert len(runs) == 1
     manifest = json.loads((runs[0] / "manifest.json").read_text())
     assert manifest["execution_status"] == "cancelled"

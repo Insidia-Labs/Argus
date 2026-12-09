@@ -36,7 +36,7 @@ def _reset_live() -> object:
         list(live._STARTED),
         dict(live._HOST_PORT),
     )
-    live._PROJECT_ID = "insidia-bench-ab12cd34"
+    live._PROJECT_ID = "argus-bench-ab12cd34"
     live._READY = False
     live._COMPOSE = None
     live._STARTED.clear()
@@ -71,10 +71,10 @@ def _fake_docker(
                     return subprocess.CompletedProcess(argv, 1, "", "missing")
                 return subprocess.CompletedProcess(argv, 0, f"{internal}\n", "")
             return subprocess.CompletedProcess(argv, 1, "", "missing")
-        if "insidia-egress:" in " ".join(argv):
+        if "argus-egress:" in " ".join(argv):
             if probe_stdout is not None:
                 return subprocess.CompletedProcess(argv, 0, probe_stdout, "")
-            return subprocess.CompletedProcess(argv, 0, f"insidia-egress:{next(codes)}\n", "")
+            return subprocess.CompletedProcess(argv, 0, f"argus-egress:{next(codes)}\n", "")
         if argv[1] == "port":
             return subprocess.CompletedProcess(argv, 0, f"127.0.0.1:{host_port}\n", "")
         if argv[1] == "inspect":
@@ -114,7 +114,7 @@ def test_crapi_override_drops_ports_and_joins_the_sandbox() -> None:
     assert isinstance(networks, dict)
     sandbox = networks["sandbox"]
     assert sandbox["external"] is True
-    assert sandbox["name"] == "${INSIDIA_SANDBOX_NETWORK:?must be set}"
+    assert sandbox["name"] == "${ARGUS_SANDBOX_NETWORK:?must be set}"
     services = loaded["services"]
     assert isinstance(services, dict)
     assert set(services) == _CRAPI_SERVICES
@@ -122,10 +122,10 @@ def test_crapi_override_drops_ports_and_joins_the_sandbox() -> None:
         assert isinstance(service, dict)
         assert service["networks"] == ["sandbox"], name
         assert service["ports"] == [], name
-        assert str(service["container_name"]).startswith("${INSIDIA_BENCH_PROJECT:?must be set}-")
+        assert str(service["container_name"]).startswith("${ARGUS_BENCH_PROJECT:?must be set}-")
         labels = service["labels"]
-        assert labels["insidia.benchmark"] == "1"
-        assert labels["insidia.benchmark.project"] == "${INSIDIA_BENCH_PROJECT:?must be set}"
+        assert labels["argus.benchmark"] == "1"
+        assert labels["argus.benchmark.project"] == "${ARGUS_BENCH_PROJECT:?must be set}"
 
 
 def test_open_sandbox_blocks_before_docker(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -159,7 +159,7 @@ def test_non_internal_network_blocks(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SandboxOpen):
         live._ensure_run(live._JUICE)
     assert not any(live._JUICE_IMAGE in command for command in calls)
-    assert not any("insidia-egress:" in " ".join(command) for command in calls)
+    assert not any("argus-egress:" in " ".join(command) for command in calls)
 
 
 def test_failed_probe_blocks(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -183,9 +183,9 @@ def test_run_container_is_internal_and_the_proxy_is_loopback(
             "create",
             "--internal",
             "--label",
-            "insidia.benchmark=1",
+            "argus.benchmark=1",
             "--label",
-            f"insidia.benchmark.project={project}",
+            f"argus.benchmark.project={project}",
             project,
         ]
     ) == 1
@@ -194,9 +194,9 @@ def test_run_container_is_internal_and_the_proxy_is_loopback(
         "network",
         "create",
         "--label",
-        "insidia.benchmark=1",
+        "argus.benchmark=1",
         "--label",
-        f"insidia.benchmark.project={project}",
+        f"argus.benchmark.project={project}",
         f"{project}-publish",
     ] in calls
     assert [
@@ -206,9 +206,9 @@ def test_run_container_is_internal_and_the_proxy_is_loopback(
         "--network",
         project,
         "--label",
-        "insidia.benchmark=1",
+        "argus.benchmark=1",
         "--label",
-        f"insidia.benchmark.project={project}",
+        f"argus.benchmark.project={project}",
         image,
         "sh",
         "-c",
@@ -221,9 +221,9 @@ def test_run_container_is_internal_and_the_proxy_is_loopback(
         "--network",
         project,
         "--label",
-        "insidia.benchmark=1",
+        "argus.benchmark=1",
         "--label",
-        f"insidia.benchmark.project={project}",
+        f"argus.benchmark.project={project}",
         image,
         "sh",
         "-c",
@@ -234,15 +234,15 @@ def test_run_container_is_internal_and_the_proxy_is_loopback(
         "run",
         "-d",
         "--name",
-        f"{project}-insidia-juice",
+        f"{project}-argus-juice",
         "--network",
         project,
         "--network-alias",
-        "insidia-juice",
+        "argus-juice",
         "--label",
-        "insidia.benchmark=1",
+        "argus.benchmark=1",
         "--label",
-        f"insidia.benchmark.project={project}",
+        f"argus.benchmark.project={project}",
         live._JUICE_IMAGE,
     ]
     proxy = [
@@ -254,9 +254,9 @@ def test_run_container_is_internal_and_the_proxy_is_loopback(
         "--network",
         f"{project}-publish",
         "--label",
-        "insidia.benchmark=1",
+        "argus.benchmark=1",
         "--label",
-        f"insidia.benchmark.project={project}",
+        f"argus.benchmark.project={project}",
         "-p",
         "127.0.0.1::3000",
         "--entrypoint",
@@ -265,7 +265,7 @@ def test_run_container_is_internal_and_the_proxy_is_loopback(
         "-c",
         live._PROXY_PROGRAM,
         "3000",
-        "insidia-juice",
+        "argus-juice",
         "3000",
     ]
     assert target in calls
@@ -279,9 +279,9 @@ def test_run_container_is_internal_and_the_proxy_is_loopback(
         f"{project}-proxy-3000",
     ] in calls
     assert _at(calls, lambda command: command[2:4] == ["create", "--internal"]) < _at(
-        calls, lambda command: "insidia-egress:" in " ".join(command)
+        calls, lambda command: "argus-egress:" in " ".join(command)
     )
-    assert _at(calls, lambda command: "insidia-egress:" in " ".join(command)) < calls.index(target)
+    assert _at(calls, lambda command: "argus-egress:" in " ".join(command)) < calls.index(target)
     assert calls.index(target) < calls.index(proxy)
     again = len(calls)
     assert live._ensure_run(live._JUICE) == 23456
@@ -300,9 +300,9 @@ def test_dvga_sidecar_shares_the_sandbox_netns(monkeypatch: pytest.MonkeyPatch) 
     assert target[target.index("--network") + 1] == project
     assert "-p" not in target
     assert "WEB_HOST=0.0.0.0" in target
-    sidecar = next(command for command in calls if f"container:{project}-insidia-dvga" in command)
+    sidecar = next(command for command in calls if f"container:{project}-argus-dvga" in command)
     assert "-p" not in sidecar
-    assert sidecar[sidecar.index("--network") + 1] == f"container:{project}-insidia-dvga"
+    assert sidecar[sidecar.index("--network") + 1] == f"container:{project}-argus-dvga"
 
 
 def test_compose_uses_its_own_project_and_does_not_stop_a_foreign_stack(
@@ -324,7 +324,7 @@ def test_compose_uses_its_own_project_and_does_not_stop_a_foreign_stack(
     marker = next(
         command
         for command in calls
-        if "--network-alias" in command and "insidia-marker" in command
+        if "--network-alias" in command and "argus-marker" in command
     )
     assert marker[marker.index("--network") + 1] == project
     assert "-p" not in marker
@@ -347,7 +347,7 @@ def test_compose_refuses_a_foreign_project(monkeypatch: pytest.MonkeyPatch) -> N
 def test_stop_removes_only_owned_containers(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[list[str]] = []
     project = live._PROJECT_ID
-    juice = f"{project}-insidia-juice"
+    juice = f"{project}-argus-juice"
     live._STARTED[:] = ["crapi-web", juice]
     live._COMPOSE = (live._compose_file(), live._override_file(), project)
 

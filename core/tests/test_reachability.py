@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from insidia.cli import main
+from argus.cli import main
 
 
 @pytest.fixture
@@ -47,11 +47,11 @@ def app() -> Iterator[int]:
 
 
 def _scan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str) -> tuple[int, dict]:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
+    config = tmp_path / "argus.yaml"
     config.write_text(f"version: 1\nscope:\n  - host: 127.0.0.1\ntargets:\n  site:\n{target}")
     code = main(["scan", "--config", str(config), "--quiet"])
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     return code, json.loads((latest / "benchmark.json").read_text())
 
@@ -77,7 +77,7 @@ def test_post_to_a_get_app_names_the_method(
 
 
 def test_placeholders_in_the_url_are_filled() -> None:
-    from insidia.transport import _in_path, _with_query
+    from argus.transport import _in_path, _with_query
 
     assert _with_query("http://h/hello?name={{payload}}&x=1", {}, "a b") == (
         "http://h/hello?name=a+b&x=1"

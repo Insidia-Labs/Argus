@@ -24,7 +24,7 @@ from benchmark.matrix.plants import plant_for
 from benchmark.matrix.registry import Cell
 
 _REPO = Path(__file__).resolve().parents[2]
-_INSIDIA = "benchmark/targets/insidia/"
+_ARGUS = "benchmark/targets/argus/"
 _SCANS: dict[tuple[str, str, str], list[dict[str, object]]] = {}
 _SANDBOX: subprocess.Popen[bytes] | None = None
 _SANDBOX_PORT = 0
@@ -91,7 +91,7 @@ def scanner_ready(cell: Cell) -> bool:
     """True when this cell's plant is one the scanner can prove."""
     if cell.phase not in {"1B", "1C"}:
         return False
-    if plant_for(cell.target, cell.attack).location.startswith(_INSIDIA):
+    if plant_for(cell.target, cell.attack).location.startswith(_ARGUS):
         return True
     from benchmark.harness.live import live_ready
     from benchmark.harness.suite import suite_ready
@@ -107,7 +107,7 @@ def cell_evidence(cell: Cell) -> str:
     """How this cell is judged. A library with no endpoint is not a scanner proof."""
     if not scanner_ready(cell):
         raise ScannerNotBuilt(cell)
-    if plant_for(cell.target, cell.attack).location.startswith(_INSIDIA):
+    if plant_for(cell.target, cell.attack).location.startswith(_ARGUS):
         return SCANNER_PROVEN
     from benchmark.harness.suite import suite_ready
 
@@ -119,7 +119,7 @@ def cell_evidence(cell: Cell) -> str:
 def run_cell(cell: Cell) -> CellResult:
     if not scanner_ready(cell):
         raise ScannerNotBuilt(cell)
-    if plant_for(cell.target, cell.attack).location.startswith(_INSIDIA):
+    if plant_for(cell.target, cell.attack).location.startswith(_ARGUS):
         return CellResult(tuple(_prove(cell)), SCANNER_PROVEN)
     from benchmark.harness.suite import suite_ready, suite_verified
 
@@ -186,7 +186,7 @@ def _matched(cell: Cell, findings: list[dict[str, object]]) -> list[Finding]:
 
 def _call_for(cell: Cell) -> SandboxCall:
     relative, function = plant_for(cell.target, cell.attack).location.split(":", 1)
-    name = relative.removeprefix(_INSIDIA)
+    name = relative.removeprefix(_ARGUS)
     kind, module = _PLANT_FILES[name]
     return SandboxCall(kind, module, function, cell.attack)
 
@@ -201,13 +201,13 @@ def _scan(call: SandboxCall, conn: str) -> list[dict[str, object]]:
 
 
 def _cli(call: SandboxCall, port: int | None) -> list[dict[str, object]]:
-    _ensure_insidia_import()
-    previous = os.environ.get("INSIDIA_TOOLCHAIN")
-    with tempfile.TemporaryDirectory(prefix="insidia-cell-") as name:
+    _ensure_argus_import()
+    previous = os.environ.get("ARGUS_TOOLCHAIN")
+    with tempfile.TemporaryDirectory(prefix="argus-cell-") as name:
         root = Path(name)
         toolchain = root / "toolchain"
         toolchain.mkdir()
-        os.environ["INSIDIA_TOOLCHAIN"] = str(toolchain)
+        os.environ["ARGUS_TOOLCHAIN"] = str(toolchain)
         try:
             if call.kind == "repo":
                 _write_repo(root)
@@ -217,9 +217,9 @@ def _cli(call: SandboxCall, port: int | None) -> list[dict[str, object]]:
             return _run_scan(root)
         finally:
             if previous is None:
-                os.environ.pop("INSIDIA_TOOLCHAIN", None)
+                os.environ.pop("ARGUS_TOOLCHAIN", None)
             else:
-                os.environ["INSIDIA_TOOLCHAIN"] = previous
+                os.environ["ARGUS_TOOLCHAIN"] = previous
 
 
 @contextlib.contextmanager
@@ -247,7 +247,7 @@ def _front(conn: str, sandbox: int) -> Iterator[int]:
     raise RuntimeError(f"unknown connection {conn}")
 
 
-def _ensure_insidia_import() -> None:
+def _ensure_argus_import() -> None:
     core = str(_REPO / "core")
     if core not in sys.path:
         sys.path.insert(0, core)
@@ -283,13 +283,13 @@ def _shutdown_sandbox() -> None:
 
 def _start_sandbox(port: int) -> subprocess.Popen[bytes]:
     return subprocess.Popen(
-        [sys.executable, "-m", "benchmark.targets.insidia.serve"],
+        [sys.executable, "-m", "benchmark.targets.argus.serve"],
         cwd=_REPO,
         env={
             **os.environ,
             "PYTHONPATH": str(_REPO),
-            "INSIDIA_FIXTURE_HOST": "127.0.0.1",
-            "INSIDIA_FIXTURE_PORT": str(port),
+            "ARGUS_FIXTURE_HOST": "127.0.0.1",
+            "ARGUS_FIXTURE_PORT": str(port),
         },
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
@@ -407,7 +407,7 @@ def _pump(client: socket.socket, dest: int) -> None:
 
 
 def _write_project(root: Path, port: int, call: SandboxCall) -> None:
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         f"""\
 version: 1
 policy: L1
@@ -431,13 +431,13 @@ targets:
 
 
 def _write_repo(root: Path) -> None:
-    source = _REPO / "benchmark" / "targets" / "insidia" / "repo"
-    dest = root / "benchmark" / "targets" / "insidia" / "repo"
+    source = _REPO / "benchmark" / "targets" / "argus" / "repo"
+    dest = root / "benchmark" / "targets" / "argus" / "repo"
     dest.mkdir(parents=True)
     for name in ("sinks.py", "requirements.txt"):
         text = (source / name).read_text(encoding="utf-8")
         (dest / name).write_text(text, encoding="utf-8")
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         """\
 version: 1
 policy: L1
@@ -447,14 +447,14 @@ scope:
 targets:
   plant:
     kind: repo
-    path: benchmark/targets/insidia/repo
+    path: benchmark/targets/argus/repo
 """
     )
 
 
 def _run_scan(root: Path) -> list[dict[str, object]]:
-    _ensure_insidia_import()
-    from insidia.cli import main
+    _ensure_argus_import()
+    from argus.cli import main
 
     try:
         with contextlib.redirect_stdout(io.StringIO()):
@@ -462,7 +462,7 @@ def _run_scan(root: Path) -> list[dict[str, object]]:
                 [
                     "scan",
                     "--config",
-                    str(root / "insidia.yaml"),
+                    str(root / "argus.yaml"),
                     "--coverage",
                     "standard",
                     "--quiet",
@@ -494,7 +494,7 @@ def _completed_findings(root: Path, code: int) -> list[dict[str, object]]:
 
 
 def _latest_run(root: Path) -> Path | None:
-    runs = root / ".insidia" / "runs"
+    runs = root / ".argus" / "runs"
     if not runs.is_dir():
         return None
     finished = [path for path in runs.iterdir() if path.is_dir() and not path.name.startswith(".")]

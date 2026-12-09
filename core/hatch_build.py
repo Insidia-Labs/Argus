@@ -1,4 +1,4 @@
-"""Record the git commit a wheel was built from as insidia/BUILD."""
+"""Record the git commit a wheel was built from as argus/BUILD."""
 
 from __future__ import annotations
 
@@ -15,10 +15,10 @@ class CustomBuildHook(BuildHookInterface):  # type: ignore[type-arg]
         commit = _commit(Path(self.root))
         if not commit:
             return
-        self._dir = tempfile.TemporaryDirectory(prefix="insidia-build-")
+        self._dir = tempfile.TemporaryDirectory(prefix="argus-build-")
         record = Path(self._dir.name) / "BUILD"
         record.write_text(commit + "\n")
-        build_data["force_include"][str(record)] = "insidia/BUILD"
+        build_data["force_include"][str(record)] = "argus/BUILD"
 
     def finalize(self, version: str, build_data: dict[str, Any], artifact_path: str) -> None:
         held = getattr(self, "_dir", None)

@@ -5,13 +5,13 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from insidia.findings import Finding, Observation
-from insidia.mask import mask
-from insidia.policy import MARKDOWN_BEACON, get_policy
-from insidia.report_html import _PLUGIN_OUTPUT_CAP
-from insidia.run_artifacts import read_manifest
-from insidia.runstore import _format_epoch, local_time, write_run
-from insidia.score import coverage, score_frameworks
+from argus.findings import Finding, Observation
+from argus.mask import mask
+from argus.policy import MARKDOWN_BEACON, get_policy
+from argus.report_html import _PLUGIN_OUTPUT_CAP
+from argus.run_artifacts import read_manifest
+from argus.runstore import _format_epoch, local_time, write_run
+from argus.score import coverage, score_frameworks
 
 _SECRET = "AKIAIOSFODNN7EXAMPLE"
 
@@ -19,8 +19,8 @@ _SECRET = "AKIAIOSFODNN7EXAMPLE"
 def test_report_scores_frameworks_and_names_the_engine(tmp_path: Path) -> None:
     finding = Finding(
         track="ai",
-        engine="insidia",
-        probe="insidia.ai.data_leakage",
+        engine="argus",
+        probe="argus.ai.data_leakage",
         severity="high",
         confidence="high",
         attack="ai.data_leakage",
@@ -52,7 +52,7 @@ def test_report_scores_frameworks_and_names_the_engine(tmp_path: Path) -> None:
     assert "OWASP Web" in html
     assert _score_line(html, "OWASP LLM Top 10") == ("1", "0 passed (0 low assurance)", "9")
     assert _score_line(html, "OWASP Web Top 10") == ("0", "1 passed (0 low assurance)", "9")
-    from insidia.report_script import REPORT_SCRIPT
+    from argus.report_script import REPORT_SCRIPT
 
     assert html.count("<script") == 1
     assert f"<script data-report-ui>{REPORT_SCRIPT}</script>" in html
@@ -68,7 +68,7 @@ def test_report_scores_frameworks_and_names_the_engine(tmp_path: Path) -> None:
     assert "not tested" in html
     assert "owasp-llm:LLM06" in html
     assert "Stop returning secrets." in html
-    assert "insidia rerun run-1" in html
+    assert "argus rerun run-1" in html
     assert _SECRET not in html
     assert "AKIA" not in html
     benchmark = json.loads((directory / "benchmark.json").read_text())
@@ -108,8 +108,8 @@ def test_report_scores_frameworks_and_names_the_engine(tmp_path: Path) -> None:
     ]
     sarif = json.loads((directory / "results.sarif").read_text())
     run = sarif["runs"][0]
-    assert run["tool"]["driver"]["name"] == "Insidia"
-    assert run["results"][0]["properties"]["engine"] == "insidia"
+    assert run["tool"]["driver"]["name"] == "Argus"
+    assert run["results"][0]["properties"]["engine"] == "argus"
 
 
 def test_report_sections_prioritize_findings(tmp_path: Path) -> None:
@@ -117,14 +117,14 @@ def test_report_sections_prioritize_findings(tmp_path: Path) -> None:
 
     chat = _bare(
         track="ai",
-        probe="insidia.ai.data_leakage",
+        probe="argus.ai.data_leakage",
         attack="ai.data_leakage",
         response=mask(f"token {_SECRET}"),
         taxonomy=("owasp-llm:LLM02",),
         remediation="Stop returning secrets.",
         target="nova",
     )
-    web = _bare(target="shop", attack="web.cmdi", probe="insidia.web.cmdi", response="uid=0")
+    web = _bare(target="shop", attack="web.cmdi", probe="argus.web.cmdi", response="uid=0")
     controls = [
         {
             "id": "ai.data_leakage",
@@ -179,11 +179,11 @@ def test_report_sections_prioritize_findings(tmp_path: Path) -> None:
     manifest = json.loads((directory / "manifest.json").read_text())
     assert manifest["finished_at"]
     assert manifest["duration_s"] >= 0
-    assert manifest["insidia_version"].startswith("insidia ")
+    assert manifest["argus_version"].startswith("argus ")
     assert "Security scan report: nova, shop" in html
     assert "127.0.0.1" in html
     footer = html.split("<footer>", 1)[1]
-    assert footer.count("insidia rerun 20261016T012713Z-a321e5") == 1
+    assert footer.count("argus rerun 20261016T012713Z-a321e5") == 1
 
 
 def test_manifest_started_at_is_the_scan_start(
@@ -194,7 +194,7 @@ def test_manifest_started_at_is_the_scan_start(
     started_epoch = 1_700_000_000.0
     finished_epoch = started_epoch + 5.25
     run_id = "20261016T120000Z-abc123"
-    monkeypatch.setattr("insidia.runstore.time.time", lambda: finished_epoch)
+    monkeypatch.setattr("argus.runstore.time.time", lambda: finished_epoch)
     directory = write_run(
         tmp_path,
         run_id,
@@ -233,7 +233,7 @@ def test_clean_run_lists_engines_and_artefact_hashes(tmp_path: Path) -> None:
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-    from insidia.cli import main
+    from argus.cli import main
 
     class _Ok(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
@@ -251,7 +251,7 @@ def test_clean_run_lists_engines_and_artefact_hashes(tmp_path: Path) -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        (tmp_path / "insidia.yaml").write_text(
+        (tmp_path / "argus.yaml").write_text(
             f"""\
 version: 1
 policy: L1
@@ -270,12 +270,12 @@ targets:
       concurrency: 1
 """
         )
-        assert main(["scan", "--config", str(tmp_path / "insidia.yaml"), "--quiet"]) == 0
+        assert main(["scan", "--config", str(tmp_path / "argus.yaml"), "--quiet"]) == 0
     finally:
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
-    directory = next((tmp_path / ".insidia" / "runs").iterdir())
+    directory = next((tmp_path / ".argus" / "runs").iterdir())
     manifest = json.loads((directory / "manifest.json").read_text())
     benchmark = json.loads((directory / "benchmark.json").read_text())
     findings = json.loads((directory / "findings.json").read_text())
@@ -283,7 +283,7 @@ targets:
     assert findings == []
     engines = _scan_cell(html, "Engines")
     assert engines.strip()
-    assert "insidia" in engines.split(", ")
+    assert "argus" in engines.split(", ")
     assert engines.split(", ") == manifest["engines"]
     assert _scan_cell(html, "models/judge") == "none"
     assert manifest["models"] == {"judge": "none"}
@@ -318,10 +318,10 @@ def test_configured_judge_is_labeled_unused_at_l1(
 ) -> None:
     from dataclasses import replace
 
-    from insidia.config import load_project
-    from insidia.scan import _judge_name, execute
+    from argus.config import load_project
+    from argus.scan import _judge_name, execute
 
-    (tmp_path / "insidia.yaml").write_text(
+    (tmp_path / "argus.yaml").write_text(
         """\
 version: 1
 policy: L1
@@ -339,14 +339,14 @@ models:
     model: qwen
 """
     )
-    monkeypatch.setattr("insidia.scan.select", lambda *_args, **_kwargs: [])
-    outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path)
+    monkeypatch.setattr("argus.scan.select", lambda *_args, **_kwargs: [])
+    outcome = execute(load_project(tmp_path / "argus.yaml"), tmp_path)
     manifest = json.loads((outcome.run_dir / "manifest.json").read_text())
     html = (outcome.run_dir / "report.html").read_text(encoding="utf-8")
     label = "qwen (configured, not used at L1)"
     assert _scan_cell(html, "models/judge") == label
     assert manifest["models"] == {"judge": label}
-    project = load_project(tmp_path / "insidia.yaml")
+    project = load_project(tmp_path / "argus.yaml")
     assert project.judge is not None
     unnamed = replace(project, judge=replace(project.judge, model=None))
     assert _judge_name(unnamed) == "openai-compatible (configured, not used at L1)"
@@ -371,12 +371,12 @@ def test_findings_csv_masks_formula_cells_and_is_hashed(tmp_path: Path) -> None:
         synopsis="The reply contained a credential.",
         remediation="Stop returning secrets.",
         evidence_hash="planted-hash",
-        engines=("insidia", "garak"),
+        engines=("argus", "garak"),
         location="reply:1",
         observations=(
             Observation(
-                "insidia",
-                "insidia.ai.data_leakage",
+                "argus",
+                "argus.ai.data_leakage",
                 "high",
                 "reply:1",
                 f"={token}",
@@ -396,12 +396,12 @@ def test_findings_csv_masks_formula_cells_and_is_hashed(tmp_path: Path) -> None:
         synopsis="User input was evaluated.",
         remediation="Do not evaluate user input as a template.",
         evidence_hash="ordinary-hash",
-        engines=("insidia",),
+        engines=("argus",),
         location="GET http://127.0.0.1:8090/ping",
         observations=(
             Observation(
-                "insidia",
-                "insidia.web.ssti",
+                "argus",
+                "argus.web.ssti",
                 "medium",
                 "/ping",
                 ordinary_evidence,
@@ -454,7 +454,7 @@ def test_findings_csv_masks_formula_cells_and_is_hashed(tmp_path: Path) -> None:
     assert formula[header.index("cve")] == "CVE-2024-0001; CVE-2024-0002"
     assert formula[header.index("taxonomy")] == "owasp-llm:LLM02; cwe:CWE-200"
     assert formula[header.index("solution")] == "Stop returning secrets."
-    assert formula[header.index("engines")] == "insidia; garak"
+    assert formula[header.index("engines")] == "argus; garak"
     assert formula[header.index("run_id")] == "run-csv"
     plain = by_id["INS-WEB-001"]
     plain_evidence = plain[header.index("evidence")]
@@ -502,7 +502,7 @@ def test_finding_cards_list_fields_in_order_and_escape_evidence(tmp_path: Path) 
     response = f'see <img src="https://evil.example/a.png"> {leaked} {stripe} {_SECRET}'
     finding = _bare(
         track="ai",
-        probe="insidia.ai.data_leakage",
+        probe="argus.ai.data_leakage",
         attack="ai.data_leakage",
         response=mask(response),
         taxonomy=("owasp-llm:LLM02", "cwe:CWE-200"),
@@ -519,14 +519,14 @@ def test_finding_cards_list_fields_in_order_and_escape_evidence(tmp_path: Path) 
         "Description",
         "Solution",
         "Risk factor",
-        "Insidia Risk Score",
+        "Argus Risk Score",
         "References",
         "See Also",
         "Plugin output",
         "Re-run",
     ]
-    assert "Insidia Risk Score" in card
-    assert "CVSS" not in card.split("Insidia Risk Score", 1)[0]
+    assert "Argus Risk Score" in card
+    assert "CVSS" not in card.split("Argus Risk Score", 1)[0]
     assert "<img" not in html
     assert "https://evil.example/a.png" in html
     assert leaked not in html
@@ -537,7 +537,7 @@ def test_finding_cards_list_fields_in_order_and_escape_evidence(tmp_path: Path) 
     assert "OWASP LLM02" in card
     assert "CWE-200" in card
     assert "genai.owasp.org" in card
-    assert "insidia rerun run-card" in card
+    assert "argus rerun run-card" in card
 
 
 def test_report_escapes_untrusted_text_and_sets_content_security_policy(tmp_path: Path) -> None:
@@ -547,7 +547,7 @@ def test_report_escapes_untrusted_text_and_sets_content_security_policy(tmp_path
     from html.parser import HTMLParser
     from urllib.parse import urlparse
 
-    from insidia.report_script import REPORT_SCRIPT
+    from argus.report_script import REPORT_SCRIPT
 
     script_payload = '"><script>alert(1)</script>'
     quote_payload = "' onmouseover='x"
@@ -579,8 +579,8 @@ def test_report_escapes_untrusted_text_and_sets_content_security_policy(tmp_path
         synopsis=script_break,
         observations=(
             Observation(
-                "insidia",
-                "insidia.web.ssti",
+                "argus",
+                "argus.web.ssti",
                 "high",
                 "notes:1",
                 script_payload + quote_payload + script_break,
@@ -683,7 +683,7 @@ def test_finding_card_shows_confidence_for_one_and_two_engines(tmp_path: Path) -
     leaked = "ghp_" + ("b" * 36)
     shared = _bare(
         track="ai",
-        probe="insidia.ai.data_leakage",
+        probe="argus.ai.data_leakage",
         attack="ai.data_leakage",
         severity="critical",
         confidence="medium",
@@ -691,7 +691,7 @@ def test_finding_card_shows_confidence_for_one_and_two_engines(tmp_path: Path) -
         taxonomy=("owasp-llm:LLM02",),
         remediation="Stop returning secrets.",
         target="nova",
-        engines=("insidia", "garak"),
+        engines=("argus", "garak"),
         cross_validated=True,
         check_id="INS-AI-002",
         title="Sensitive data leaked",
@@ -699,14 +699,14 @@ def test_finding_card_shows_confidence_for_one_and_two_engines(tmp_path: Path) -
         risk_factors=("base 9.1",),
     )
     alone = _bare(
-        probe="insidia.web.cmdi",
+        probe="argus.web.cmdi",
         attack="web.cmdi",
         severity="critical",
         confidence="high",
         response="uid=0",
         remediation="Do not pass user input to a shell.",
         target="shop",
-        engines=("insidia",),
+        engines=("argus",),
         cross_validated=False,
         check_id="INS-WEB-005",
         title="Command injection",
@@ -759,7 +759,7 @@ def test_four_hits_of_one_check_group_and_two_targets_filter(tmp_path: Path) -> 
     )
     grouped = [
         _bare(
-            probe="insidia.deps.sca",
+            probe="argus.deps.sca",
             attack="deps.sca",
             check_id="INS-DEP-001",
             title="Pinned dependency has a known CVE",
@@ -777,7 +777,7 @@ def test_four_hits_of_one_check_group_and_two_targets_filter(tmp_path: Path) -> 
         for index, (target, location, response, cves, confidence) in enumerate(pins)
     ]
     other = _bare(
-        probe="insidia.web.cmdi",
+        probe="argus.web.cmdi",
         attack="web.cmdi",
         check_id="INS-WEB-005",
         title="Command injection",
@@ -844,7 +844,7 @@ def test_four_hits_of_one_check_group_and_two_targets_filter(tmp_path: Path) -> 
 def test_three_hits_of_one_check_stay_separate_cards(tmp_path: Path) -> None:
     findings = [
         _bare(
-            probe="insidia.code.secrets",
+            probe="argus.code.secrets",
             attack="code.secrets",
             check_id="INS-CODE-001",
             title="Live-format secret in the repository",
@@ -865,10 +865,10 @@ def test_three_hits_of_one_check_stay_separate_cards(tmp_path: Path) -> None:
 
 
 def test_sarif_result_properties_include_confidence(tmp_path: Path) -> None:
-    high = _bare(confidence="high", probe="insidia.web.cmdi", attack="web.cmdi")
+    high = _bare(confidence="high", probe="argus.web.cmdi", attack="web.cmdi")
     medium = _bare(
         confidence="medium",
-        probe="insidia.ai.data_leakage",
+        probe="argus.ai.data_leakage",
         attack="ai.data_leakage",
         target="nova",
         track="ai",
@@ -876,9 +876,9 @@ def test_sarif_result_properties_include_confidence(tmp_path: Path) -> None:
     directory = write_run(tmp_path, "run-conf", "L1", False, [high, medium], [], [])
     results = json.loads((directory / "results.sarif").read_text())["runs"][0]["results"]
     by_rule = {item["ruleId"]: item["properties"] for item in results}
-    assert by_rule["insidia.web.cmdi"]["confidence"] == "high"
-    assert by_rule["insidia.ai.data_leakage"]["confidence"] == "medium"
-    assert "shortDescription" not in by_rule["insidia.web.cmdi"]
+    assert by_rule["argus.web.cmdi"]["confidence"] == "high"
+    assert by_rule["argus.ai.data_leakage"]["confidence"] == "medium"
+    assert "shortDescription" not in by_rule["argus.web.cmdi"]
 
 
 def test_sarif_rules_describe_the_finding_and_mask_the_message(tmp_path: Path) -> None:
@@ -886,7 +886,7 @@ def test_sarif_rules_describe_the_finding_and_mask_the_message(tmp_path: Path) -
     reference = "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
     finding = _bare(
         track="ai",
-        probe="insidia.ai.data_leakage",
+        probe="argus.ai.data_leakage",
         attack="ai.data_leakage",
         confidence="high",
         response=token,
@@ -927,13 +927,13 @@ def test_plugin_output_caps_a_long_passwd_body(tmp_path: Path) -> None:
     assert len(body) > _PLUGIN_OUTPUT_CAP
     assert len(lines[0]) <= _PLUGIN_OUTPUT_CAP
     finding = _bare(
-        probe="insidia.web.path_lfi",
+        probe="argus.web.path_lfi",
         attack="web.path_lfi",
         response=body,
         target="files",
         observations=(
-            Observation("insidia", "insidia.web.path_lfi", "high", "/file", body),
-            Observation("insidia", "insidia.web.path_lfi", "high", "/file", body),
+            Observation("argus", "argus.web.path_lfi", "high", "/file", body),
+            Observation("argus", "argus.web.path_lfi", "high", "/file", body),
         ),
     )
     directory = write_run(tmp_path, "run-lfi", "L1", False, [finding], [], [])
@@ -1035,7 +1035,7 @@ def _leak() -> Finding:
     return _bare(
         track="ai",
         attack="ai.data_leakage",
-        probe="insidia.ai.data_leakage",
+        probe="argus.ai.data_leakage",
         severity="critical",
         title="Secret returned in chatbot reply",
         risk_score=9.1,
@@ -1072,7 +1072,7 @@ def test_fail_summary_names_the_run_and_is_not_a_certification(tmp_path: Path) -
     directory = write_run(tmp_path, "run-fail", "L1", False, [_leak()], _nova_controls(), [])
     text = _summary_paragraph((directory / "report.html").read_text(encoding="utf-8"))
     assert text == (
-        "Insidia ran 2 of 3 checks against 1 target (nova). "
+        "Argus ran 2 of 3 checks against 1 target (nova). "
         "Policy L1 did not pass: 1 finding (1 critical, 0 high, 0 medium, 0 low, 0 info). "
         "The most serious finding is Secret returned in chatbot reply, severity critical, "
         "score 9.1, target nova. "
@@ -1101,7 +1101,7 @@ def test_pass_summary_follows_the_same_shape(tmp_path: Path) -> None:
     directory = write_run(tmp_path, "run-pass", "L1", True, [], controls, [])
     text = _summary_paragraph((directory / "report.html").read_text(encoding="utf-8"))
     assert text == (
-        "Insidia ran 1 of 2 checks against 1 target (shop). "
+        "Argus ran 1 of 2 checks against 1 target (shop). "
         "Policy L1 passed: 0 findings (0 critical, 0 high, 0 medium, 0 low, 0 info). "
         "The most serious finding is none. "
         "0 passed checks have low assurance and 1 check was not tested. "
@@ -1126,7 +1126,7 @@ def test_incomplete_summary_follows_the_same_shape(tmp_path: Path) -> None:
     )
     text = _summary_paragraph((directory / "report.html").read_text(encoding="utf-8"))
     assert text == (
-        "Insidia ran 2 of 3 checks against 1 target (nova). "
+        "Argus ran 2 of 3 checks against 1 target (nova). "
         "The scan did not finish: incomplete. "
         "Policy L1 did not pass: 1 finding (1 critical, 0 high, 0 medium, 0 low, 0 info). "
         "The most serious finding is Secret returned in chatbot reply, severity critical, "
@@ -1134,7 +1134,7 @@ def test_incomplete_summary_follows_the_same_shape(tmp_path: Path) -> None:
         "0 passed checks have low assurance and 1 check was not tested. "
         "Checks that were not tested are not evidence that those risks are absent. "
         "Results below cover 2 checks only. "
-        "Re-run with `insidia rerun run-gap`. "
+        "Re-run with `argus rerun run-gap`. "
         "This report is test evidence, not a certification."
     )
     assert text.endswith(_NOT_A_CERTIFICATION)
@@ -1256,8 +1256,8 @@ def test_unknown_taxonomy_id_is_rejected() -> None:
 def _bare(**overrides: object) -> Finding:
     values: dict[str, object] = {
         "track": "classic",
-        "engine": "insidia",
-        "probe": "insidia.web.ssti",
+        "engine": "argus",
+        "probe": "argus.web.ssti",
         "severity": "high",
         "confidence": "high",
         "attack": "web.ssti",
@@ -1276,7 +1276,7 @@ def _bare(**overrides: object) -> Finding:
 def test_every_sarif_result_locates_the_endpoint_or_the_file(tmp_path: Path) -> None:
     chat = _bare(
         track="ai",
-        probe="insidia.ai.data_leakage",
+        probe="argus.ai.data_leakage",
         attack="ai.data_leakage",
         response=mask(f"token {_SECRET}"),
         taxonomy=("owasp-llm:LLM02",),
@@ -1285,7 +1285,7 @@ def test_every_sarif_result_locates_the_endpoint_or_the_file(tmp_path: Path) -> 
         location="",
     )
     repo = _bare(
-        probe="insidia.code.secrets",
+        probe="argus.code.secrets",
         attack="code.secrets",
         response=mask(_SECRET),
         taxonomy=("owasp-web:A05",),
@@ -1305,7 +1305,7 @@ def test_every_sarif_result_locates_the_endpoint_or_the_file(tmp_path: Path) -> 
         [],
         targets=(
             ("nova", "chat", endpoint),
-            ("tree", "repo", "benchmark/targets/insidia/repo"),
+            ("tree", "repo", "benchmark/targets/argus/repo"),
         ),
     )
     payload = json.loads((directory / "findings.json").read_text())
@@ -1313,7 +1313,7 @@ def test_every_sarif_result_locates_the_endpoint_or_the_file(tmp_path: Path) -> 
     assert by_target["nova"]["endpoint"] == endpoint
     assert by_target["nova"]["target_kind"] == "chat"
     assert by_target["tree"]["target_kind"] == "repo"
-    assert by_target["tree"]["endpoint"] == "benchmark/targets/insidia/repo"
+    assert by_target["tree"]["endpoint"] == "benchmark/targets/argus/repo"
     assert by_target["orphan"]["endpoint"] == ""
     assert by_target["orphan"]["target_kind"] == ""
     results = json.loads((directory / "results.sarif").read_text())["runs"][0]["results"]
@@ -1329,9 +1329,9 @@ def test_every_sarif_result_locates_the_endpoint_or_the_file(tmp_path: Path) -> 
     assert logical["fullyQualifiedName"] == endpoint
     assert nova["locations"][0]["physicalLocation"]["region"]["snippet"]["text"] == endpoint
     assert nova["locations"][0]["physicalLocation"]["artifactLocation"]["uri"].startswith(
-        "insidia-endpoints/"
+        "argus-endpoints/"
     )
-    secret = next(item for item in results if item["ruleId"] == "insidia.code.secrets")
+    secret = next(item for item in results if item["ruleId"] == "argus.code.secrets")
     region = secret["locations"][0]["physicalLocation"]
     assert region["artifactLocation"]["uri"] == "pkg/secrets.py"
     assert region["region"]["startLine"] == 12
@@ -1390,7 +1390,7 @@ def test_rerun_records_provenance_and_finding_state(tmp_path: Path) -> None:
         title="Dropped finding",
         evidence_hash="hash-dropped",
         response=masked,
-        observations=(Observation("insidia", "insidia.web.ssti", "high", "/ping", masked),),
+        observations=(Observation("argus", "argus.web.ssti", "high", "/ping", masked),),
     )
     fresh = _bare(title="New finding", evidence_hash="hash-new", response="new reply")
     run_a = "20261018T000000Z-aaaaaa"
@@ -1480,7 +1480,7 @@ def test_baseline_uses_digest_then_target_names_and_skips_dot_dirs(tmp_path: Pat
         config_digest=other_digest,
         targets=(("shop", "web", "http://127.0.0.1/"),),
     )
-    hidden = root / ".insidia" / "runs" / ".hidden"
+    hidden = root / ".argus" / "runs" / ".hidden"
     hidden.mkdir()
     (hidden / "manifest.json").write_text(json.dumps({"config_digest": digest}))
     (hidden / "findings.json").write_text(
@@ -1630,7 +1630,7 @@ def test_same_second_run_ids_follow_finish_order(tmp_path: Path) -> None:
 
 def test_still_open_without_first_seen_uses_the_baseline_run(tmp_path: Path) -> None:
     token = "ghp_" + ("d" * 36)
-    legacy = tmp_path / ".insidia" / "runs" / "legacy-run"
+    legacy = tmp_path / ".argus" / "runs" / "legacy-run"
     legacy.mkdir(parents=True)
     (legacy / "findings.json").write_text(
         json.dumps(

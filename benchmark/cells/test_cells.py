@@ -47,7 +47,7 @@ def test_locally_runnable_precision() -> None:
     misses = 0
     counted = 0
     for cell in valid_cells():
-        if not scanner_ready(cell) or not cell.target.startswith("insidia-"):
+        if not scanner_ready(cell) or not cell.target.startswith("argus-"):
             continue
         outcome = run_cell(cell)
         counted += 1

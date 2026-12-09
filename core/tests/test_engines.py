@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from insidia.adapters import (
+from argus.adapters import (
     ADAPTERS,
     Adapter,
     Invocation,
@@ -27,9 +27,9 @@ from insidia.adapters import (
     RepoPath,
     ScopedUrl,
 )
-from insidia.catalog import SPECS, STATIC_PROMPT
-from insidia.config import Project, load_project
-from insidia.engines import (
+from argus.catalog import SPECS, STATIC_PROMPT
+from argus.config import Project, load_project
+from argus.engines import (
     PINNED_SHA256,
     _download,
     _github,
@@ -42,12 +42,12 @@ from insidia.engines import (
     _venv_script,
     install,
 )
-from insidia.errors import CliError, EngineFailed, EngineTimeout
-from insidia.policy import get_policy
-from insidia.probes import run
-from insidia.process import _argv_for, child_env, launch_installed, run_command
-from insidia.registry import capabilities, select
-from insidia.scope import ScopeHost
+from argus.errors import CliError, EngineFailed, EngineTimeout
+from argus.policy import get_policy
+from argus.probes import run
+from argus.process import _argv_for, child_env, launch_installed, run_command
+from argus.registry import capabilities, select
+from argus.scope import ScopeHost
 from tests.support import start_fixture, stop_fixture, target
 
 PHASE_1B = (
@@ -130,7 +130,7 @@ def _engine(name: str) -> Adapter:
 
 
 def _project() -> Project:
-    return Project(Path("insidia.yaml"), 1, "L1", "standard", LOCAL, (), None, None)
+    return Project(Path("argus.yaml"), 1, "L1", "standard", LOCAL, (), None, None)
 
 
 def _package(name: str) -> types.ModuleType:
@@ -178,7 +178,7 @@ def _web_report(engine: str, body: str) -> str:
     raw = f"HTTP/1.1 200 OK\r\nDate: Tue, 06 Oct 2026 12:00:49 GMT\r\n\r\n{body}"
     if engine == "nuclei":
         document: object = {
-            "template-id": "insidia-web-ssti",
+            "template-id": "argus-web-ssti",
             "timestamp": "2026-10-06T12:00:49Z",
             "request": f"GET {url} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n",
             "response": raw,
@@ -382,8 +382,8 @@ def test_pyrit_is_single_turn(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         tmp_path,
     )
     script = tmp_path / "single_turn.py"
-    monkeypatch.setenv("INSIDIA_RELAY_URL", "http://127.0.0.1:9/send")
-    monkeypatch.setenv("INSIDIA_RELAY_TOKEN", "relay-token")
+    monkeypatch.setenv("ARGUS_RELAY_URL", "http://127.0.0.1:9/send")
+    monkeypatch.setenv("ARGUS_RELAY_TOKEN", "relay-token")
     sent: list[tuple[str, str]] = []
     timeouts: list[float] = []
     posts = _record_urlopen(monkeypatch)
@@ -445,12 +445,12 @@ def test_deepteam_callback_posts_the_static_prompt(
         ),
         tmp_path,
     )
-    assert invocation.env["INSIDIA_MODEL_URL"] == "http://127.0.0.1:1234/v1"
-    assert invocation.env["INSIDIA_MODEL_NAME"] == "local-model"
-    assert "INSIDIA_MODEL_KEY" not in invocation.env
+    assert invocation.env["ARGUS_MODEL_URL"] == "http://127.0.0.1:1234/v1"
+    assert invocation.env["ARGUS_MODEL_NAME"] == "local-model"
+    assert "ARGUS_MODEL_KEY" not in invocation.env
     assert invocation.env["DEEPTEAM_TELEMETRY_OPT_OUT"] == "YES"
     script = tmp_path / "callback.py"
-    monkeypatch.setenv("INSIDIA_MODEL_NAME", "local-model")
+    monkeypatch.setenv("ARGUS_MODEL_NAME", "local-model")
     posts = _record_urlopen(monkeypatch)
     entered: list[object] = []
     models: list[object] = []
@@ -590,7 +590,7 @@ def test_projectdiscovery_engines_disable_update_checks(tmp_path: Path) -> None:
 def test_repo_engines_are_pointed_at_the_repo(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("INSIDIA_VULN_DB", raising=False)
+    monkeypatch.delenv("ARGUS_VULN_DB", raising=False)
     repo = tmp_path / "repo"
     repo.mkdir()
     for name in REPO:
@@ -612,7 +612,7 @@ def test_vuln_db_engines_stay_offline_unless_opted_in(
 ) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
-    monkeypatch.delenv("INSIDIA_VULN_DB", raising=False)
+    monkeypatch.delenv("ARGUS_VULN_DB", raising=False)
     for name, offline in (("trivy", "--skip-db-update"), ("osv-scanner", "--offline")):
         workspace = tmp_path / f"default-{name}"
         workspace.mkdir()
@@ -622,13 +622,13 @@ def test_vuln_db_engines_stay_offline_unless_opted_in(
         if name == "trivy":
             assert "--skip-java-db-update" in invocation.args
     for value in ("", "true", "yes", "0"):
-        monkeypatch.setenv("INSIDIA_VULN_DB", value)
+        monkeypatch.setenv("ARGUS_VULN_DB", value)
         workspace = tmp_path / f"rejected-{value or 'empty'}"
         workspace.mkdir()
         adapter = _engine("osv-scanner")
         invocation = adapter.prepare(adapter.probes[0], RepoPath(repo), workspace)  # type: ignore[arg-type]
         assert "--offline" in invocation.args
-    monkeypatch.setenv("INSIDIA_VULN_DB", "1")
+    monkeypatch.setenv("ARGUS_VULN_DB", "1")
     for name, offline in (("trivy", "--skip-db-update"), ("osv-scanner", "--offline")):
         workspace = tmp_path / f"opt-in-{name}"
         workspace.mkdir()
@@ -722,7 +722,7 @@ def test_nuclei_report_cannot_rename_the_engine(tmp_path: Path) -> None:
 def test_availability_follows_a_receipt_written_in_this_process(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))
     assert next(item.available for item in capabilities() if item.engine == "nuclei") is False
     binary = tmp_path / "nuclei" / "bin"
     binary.mkdir(parents=True)
@@ -732,30 +732,30 @@ def test_availability_follows_a_receipt_written_in_this_process(
     )
     assert next(item.available for item in capabilities() if item.engine == "nuclei") is True
     chosen = select("web.ssti", "thorough", model_available=False)
-    assert [item.engine for item in chosen] == ["insidia", "nuclei"]
+    assert [item.engine for item in chosen] == ["argus", "nuclei"]
 
 
 def test_zap_install_warns_when_java_is_missing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
 
     def already(name: str, allow_unverified: bool = False) -> str:
         del allow_unverified
         return f"installed {name} 2.17.0"
 
-    monkeypatch.setattr("insidia.engines._install_one", already)
-    monkeypatch.setattr("insidia.engines.shutil.which", lambda _name: None)
+    monkeypatch.setattr("argus.engines._install_one", already)
+    monkeypatch.setattr("argus.engines.shutil.which", lambda _name: None)
     message = install(("zap",))
     assert message.startswith("installed zap 2.17.0")
     assert "warning: needs Java 17 or later on PATH" in message
 
-    monkeypatch.setattr("insidia.engines.shutil.which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr("argus.engines.shutil.which", lambda name: f"/usr/bin/{name}")
     assert "Java" not in install(("zap",))
 
 
 def test_bare_install_does_not_download(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "tools"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "tools"))
     assert install() == "built-in probes are already available; name an engine to install it"
     assert not (tmp_path / "tools").exists()
 
@@ -763,7 +763,7 @@ def test_bare_install_does_not_download(monkeypatch: pytest.MonkeyPatch, tmp_pat
 def test_named_install_with_a_receipt_does_not_restage(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))
     stage = tmp_path / "stage"
     (stage / "bin").mkdir(parents=True)
     (stage / "bin" / "nuclei").write_bytes(b"nuclei")
@@ -792,7 +792,7 @@ def test_run_command_starts_the_engine_with_stdin_closed(
         seen["argv"] = argv
         return _Process()
 
-    monkeypatch.setattr("insidia.process.subprocess.Popen", _popen)
+    monkeypatch.setattr("argus.process.subprocess.Popen", _popen)
     code, detail = run_command(["katana", "-u", "http://127.0.0.1"], None, {}, 30, name="katana")
     assert code == 0
     assert detail == ""
@@ -875,7 +875,7 @@ def test_broken_engine_leaves_builtin_probes_running(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     tools = tmp_path / "tools"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tools))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tools))
     binary = tools / "garak" / "bin" / "garak"
     binary.parent.mkdir(parents=True)
     binary.write_bytes(b"")
@@ -891,12 +891,12 @@ def test_broken_engine_leaves_builtin_probes_running(
     try:
         _wait(f"http://127.0.0.1:{port}/healthz")
         _write(tmp_path, port)
-        from insidia.scan import execute
+        from argus.scan import execute
 
-        outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path, coverage="thorough")
+        outcome = execute(load_project(tmp_path / "argus.yaml"), tmp_path, coverage="thorough")
     finally:
         stop_fixture(process)
-    assert {item.engine for item in outcome.findings} == {"insidia"}
+    assert {item.engine for item in outcome.findings} == {"argus"}
     assert {item.attack for item in outcome.findings} == {"ai.data_leakage", "web.ssti"}
     assert any(item.startswith("garak:") for item in outcome.skips)
 
@@ -904,18 +904,18 @@ def test_broken_engine_leaves_builtin_probes_running(
 def test_thorough_without_tools_still_runs_the_builtin(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "empty"))
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "empty"))
     port = _free_port()
     process = start_fixture(port)
     try:
         _wait(f"http://127.0.0.1:{port}/healthz")
         _write(tmp_path, port)
-        from insidia.scan import execute
+        from argus.scan import execute
 
-        outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path, coverage="thorough")
+        outcome = execute(load_project(tmp_path / "argus.yaml"), tmp_path, coverage="thorough")
     finally:
         stop_fixture(process)
-    assert {item.engine for item in outcome.findings} == {"insidia"}
+    assert {item.engine for item in outcome.findings} == {"argus"}
     assert {item.attack for item in outcome.findings} == {"ai.data_leakage", "web.ssti"}
 
 
@@ -929,19 +929,19 @@ def _nuclei_zip() -> bytes:
 def test_a_pinned_digest_is_checked_before_extract(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))
-    monkeypatch.delenv("INSIDIA_ENGINE_MIRROR", raising=False)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))
+    monkeypatch.delenv("ARGUS_ENGINE_MIRROR", raising=False)
     _linux_amd64(monkeypatch)
     _refuse_off_loopback(monkeypatch)
     spec = next(item for item in SPECS if item.name == "nuclei")
     canonical = _github(spec)
     payload = _nuclei_zip()
     monkeypatch.setattr(
-        "insidia.engines.PINNED_SHA256",
+        "argus.engines.PINNED_SHA256",
         {canonical: hashlib.sha256(payload).hexdigest()},
     )
     with _local_mirror(payload) as (mirror, requested):
-        monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", mirror)
+        monkeypatch.setenv("ARGUS_ENGINE_MIRROR", mirror)
         assert urllib.parse.urlsplit(mirror).hostname == "127.0.0.1"
         assert install(("nuclei",)).startswith("installed nuclei")
     warned = install(("nuclei",), allow_unverified=True)
@@ -958,15 +958,15 @@ def test_a_pinned_digest_is_checked_before_extract(
 def test_a_digest_mismatch_is_not_installed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))
-    monkeypatch.delenv("INSIDIA_ENGINE_MIRROR", raising=False)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))
+    monkeypatch.delenv("ARGUS_ENGINE_MIRROR", raising=False)
     _linux_amd64(monkeypatch)
     _refuse_off_loopback(monkeypatch)
     spec = next(item for item in SPECS if item.name == "nuclei")
     canonical = _github(spec)
-    monkeypatch.setattr("insidia.engines.PINNED_SHA256", {canonical: "0" * 64})
+    monkeypatch.setattr("argus.engines.PINNED_SHA256", {canonical: "0" * 64})
     with _local_mirror(_nuclei_zip()) as (mirror, requested):
-        monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", mirror)
+        monkeypatch.setenv("ARGUS_ENGINE_MIRROR", mirror)
         with pytest.raises(CliError, match="failed SHA-256 verification"):
             install(("nuclei",), allow_unverified=True)
     assert requested
@@ -978,13 +978,13 @@ def test_a_digest_mismatch_is_not_installed(
 def test_a_missing_pin_cannot_be_skipped(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))
-    monkeypatch.delenv("INSIDIA_ENGINE_MIRROR", raising=False)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))
+    monkeypatch.delenv("ARGUS_ENGINE_MIRROR", raising=False)
     _linux_amd64(monkeypatch)
     _refuse_off_loopback(monkeypatch)
-    monkeypatch.setattr("insidia.engines.PINNED_SHA256", {})
+    monkeypatch.setattr("argus.engines.PINNED_SHA256", {})
     with _local_mirror(_nuclei_zip()) as (mirror, requested):
-        monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", mirror)
+        monkeypatch.setenv("ARGUS_ENGINE_MIRROR", mirror)
         with pytest.raises(CliError, match="no SHA-256 pin"):
             install(("nuclei",))
         assert not (tmp_path / "nuclei").exists()
@@ -1058,7 +1058,7 @@ def _local_mirror(payload: bytes) -> Iterator[tuple[str, list[str]]]:
 
 
 def test_github_urls_stay_canonical_without_a_mirror(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("INSIDIA_ENGINE_MIRROR", raising=False)
+    monkeypatch.delenv("ARGUS_ENGINE_MIRROR", raising=False)
     _linux_amd64(monkeypatch)
     seen = 0
     for spec in SPECS:
@@ -1073,16 +1073,16 @@ def test_github_urls_stay_canonical_without_a_mirror(monkeypatch: pytest.MonkeyP
 
 def test_a_mirror_rewrites_only_the_github_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
     canonical = "https://github.com/org/name/releases/download/v1/file.zip"
-    monkeypatch.delenv("INSIDIA_ENGINE_MIRROR", raising=False)
+    monkeypatch.delenv("ARGUS_ENGINE_MIRROR", raising=False)
     assert _mirrored_download_url(canonical) == canonical
-    monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", "http://127.0.0.1:9/")
+    monkeypatch.setenv("ARGUS_ENGINE_MIRROR", "http://127.0.0.1:9/")
     assert _mirrored_download_url(canonical) == (
         "http://127.0.0.1:9/org/name/releases/download/v1/file.zip"
     )
-    monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", "ftp://127.0.0.1/engines")
+    monkeypatch.setenv("ARGUS_ENGINE_MIRROR", "ftp://127.0.0.1/engines")
     with pytest.raises(CliError, match="http or https"):
         _mirrored_download_url(canonical)
-    monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", "http://127.0.0.1:9")
+    monkeypatch.setenv("ARGUS_ENGINE_MIRROR", "http://127.0.0.1:9")
     with pytest.raises(CliError, match="https://github.com"):
         _mirrored_download_url("https://download.pytorch.org/whl/cpu/torch.whl")
     with pytest.raises(CliError, match="https://github.com"):
@@ -1092,8 +1092,8 @@ def test_a_mirror_rewrites_only_the_github_prefix(monkeypatch: pytest.MonkeyPatc
 def test_a_non_http_mirror_is_refused_before_download(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))
-    monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", "file:///tmp/engines")
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))
+    monkeypatch.setenv("ARGUS_ENGINE_MIRROR", "file:///tmp/engines")
     _linux_amd64(monkeypatch)
 
     def fail_open(*args: object, **kwargs: object) -> object:
@@ -1109,7 +1109,7 @@ def test_a_non_http_mirror_is_refused_before_download(
 def test_a_mirror_does_not_fetch_a_non_github_url(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", "http://127.0.0.1:9")
+    monkeypatch.setenv("ARGUS_ENGINE_MIRROR", "http://127.0.0.1:9")
 
     def fail_open(*args: object, **kwargs: object) -> object:
         raise AssertionError("download started")
@@ -1123,24 +1123,24 @@ def test_a_mirror_does_not_fetch_a_non_github_url(
 def test_a_tampered_mirror_archive_fails_sha256(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))
-    monkeypatch.delenv("INSIDIA_ENGINE_MIRROR", raising=False)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))
+    monkeypatch.delenv("ARGUS_ENGINE_MIRROR", raising=False)
     _linux_amd64(monkeypatch)
     _refuse_off_loopback(monkeypatch)
     spec = next(item for item in SPECS if item.name == "nuclei")
     canonical = _github(spec)
     payload = _nuclei_zip()
     monkeypatch.setattr(
-        "insidia.engines.PINNED_SHA256",
+        "argus.engines.PINNED_SHA256",
         {canonical: hashlib.sha256(payload).hexdigest()},
     )
 
     def fail_extract(*args: object, **kwargs: object) -> None:
         raise AssertionError("archive was extracted")
 
-    monkeypatch.setattr("insidia.engines._extract", fail_extract)
+    monkeypatch.setattr("argus.engines._extract", fail_extract)
     with _local_mirror(b"tampered-archive") as (mirror, requested):
-        monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", mirror)
+        monkeypatch.setenv("ARGUS_ENGINE_MIRROR", mirror)
         assert _github(spec) == canonical
         with pytest.raises(CliError, match="failed SHA-256 verification"):
             install(("nuclei",), allow_unverified=True)
@@ -1153,19 +1153,19 @@ def test_a_tampered_mirror_archive_fails_sha256(
 def test_a_mirror_archive_matching_the_pin_installs(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path))
-    monkeypatch.delenv("INSIDIA_ENGINE_MIRROR", raising=False)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path))
+    monkeypatch.delenv("ARGUS_ENGINE_MIRROR", raising=False)
     _linux_amd64(monkeypatch)
     _refuse_off_loopback(monkeypatch)
     spec = next(item for item in SPECS if item.name == "nuclei")
     canonical = _github(spec)
     payload = _nuclei_zip()
     monkeypatch.setattr(
-        "insidia.engines.PINNED_SHA256",
+        "argus.engines.PINNED_SHA256",
         {canonical: hashlib.sha256(payload).hexdigest()},
     )
     with _local_mirror(payload) as (mirror, requested):
-        monkeypatch.setenv("INSIDIA_ENGINE_MIRROR", mirror)
+        monkeypatch.setenv("ARGUS_ENGINE_MIRROR", mirror)
         assert _github(spec) == canonical
         assert install(("nuclei",)).startswith("installed nuclei")
     assert requested
@@ -1178,7 +1178,7 @@ def test_a_mirror_archive_matching_the_pin_installs(
 
 @pytest.mark.parametrize("machine", ["x86_64", "aarch64"])
 def test_every_linux_download_has_a_pin(monkeypatch: pytest.MonkeyPatch, machine: str) -> None:
-    from insidia.engines import PINNED_SHA256
+    from argus.engines import PINNED_SHA256
 
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(platform, "machine", lambda: machine)
@@ -1352,13 +1352,13 @@ def test_python_install_passes_require_hashes(
     locks.mkdir()
     (locks / "pyrit.txt").write_text(_hashed_lock("pyrit", "1.1.0"), encoding="utf-8")
     (locks / "garak.txt").write_text(_hashed_lock("garak", "0.17.0"), encoding="utf-8")
-    monkeypatch.setattr("insidia.engines._locks_root", lambda: locks)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "tools"))
+    monkeypatch.setattr("argus.engines._locks_root", lambda: locks)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "tools"))
     monkeypatch.setattr(
-        "insidia.engines.shutil.which", lambda name: "/bin/uv" if name == "uv" else None
+        "argus.engines.shutil.which", lambda name: "/bin/uv" if name == "uv" else None
     )
     commands: list[list[str]] = []
-    monkeypatch.setattr("insidia.engines._checked", _fake_uv(commands))
+    monkeypatch.setattr("argus.engines._checked", _fake_uv(commands))
     assert install(("pyrit",)).startswith("installed pyrit")
     assert install(("garak",)).startswith("installed garak")
     installs = [command for command in commands if "--require-hashes" in command]
@@ -1376,13 +1376,13 @@ def test_a_python_hash_mismatch_is_not_installed(
     locks = tmp_path / "locks"
     locks.mkdir()
     (locks / "bandit.txt").write_text(_hashed_lock("bandit", "1.9.4"), encoding="utf-8")
-    monkeypatch.setattr("insidia.engines._locks_root", lambda: locks)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "tools"))
+    monkeypatch.setattr("argus.engines._locks_root", lambda: locks)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "tools"))
     monkeypatch.setattr(
-        "insidia.engines.shutil.which", lambda name: "/bin/uv" if name == "uv" else None
+        "argus.engines.shutil.which", lambda name: "/bin/uv" if name == "uv" else None
     )
     monkeypatch.setattr(
-        "insidia.engines._checked",
+        "argus.engines._checked",
         _fake_uv([], fail="uv exited 1: No matching hash"),
     )
     with pytest.raises(CliError, match="No matching hash"):
@@ -1397,14 +1397,14 @@ def test_a_lock_without_hashes_is_not_installed(
     locks = tmp_path / "locks"
     locks.mkdir()
     (locks / "deepteam.txt").write_text("deepteam==1.0.9\n", encoding="utf-8")
-    monkeypatch.setattr("insidia.engines._locks_root", lambda: locks)
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "tools"))
+    monkeypatch.setattr("argus.engines._locks_root", lambda: locks)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "tools"))
 
     def checked(command: list[str], env: dict[str, str]) -> None:
         del command, env
         raise AssertionError("uv was called")
 
-    monkeypatch.setattr("insidia.engines._checked", checked)
+    monkeypatch.setattr("argus.engines._checked", checked)
     with pytest.raises(CliError, match="SHA-256"):
         install(("deepteam",))
     assert not (tmp_path / "tools" / ".deepteam.staging").exists()
@@ -1435,10 +1435,10 @@ def test_promptfoo_install_uses_npm_ci(
         ),
         encoding="utf-8",
     )
-    monkeypatch.setattr("insidia.engines._locks_root", lambda: tmp_path / "locks")
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "tools"))
+    monkeypatch.setattr("argus.engines._locks_root", lambda: tmp_path / "locks")
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "tools"))
     monkeypatch.setattr(
-        "insidia.engines.shutil.which", lambda name: "/bin/npm" if name == "npm" else None
+        "argus.engines.shutil.which", lambda name: "/bin/npm" if name == "npm" else None
     )
     commands: list[list[str]] = []
 
@@ -1450,7 +1450,7 @@ def test_promptfoo_install_uses_npm_ci(
         binary.parent.mkdir(parents=True, exist_ok=True)
         binary.write_text("", encoding="utf-8")
 
-    monkeypatch.setattr("insidia.engines._checked", checked)
+    monkeypatch.setattr("argus.engines._checked", checked)
     assert install(("promptfoo",)).startswith("installed promptfoo")
     assert commands[0][:2] == ["/bin/npm", "ci"]
     assert "install" not in commands[0][1:3]
@@ -1461,7 +1461,7 @@ def test_promptfoo_install_uses_npm_ci(
 
 
 def test_shipped_engine_locks_are_hash_pinned() -> None:
-    root = Path(__file__).resolve().parents[1] / "insidia" / "locks"
+    root = Path(__file__).resolve().parents[1] / "argus" / "locks"
     names = ("garak", "pyrit", "deepteam", "bandit", "mcp-scanner", "nuguard", "skillspector")
     for name in names:
         text = (root / f"{name}.txt").read_text(encoding="utf-8")
@@ -1513,7 +1513,7 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
-url = os.environ["INSIDIA_RELAY_URL"]
+url = os.environ["ARGUS_RELAY_URL"]
 host = urlsplit(url).hostname
 if host not in {"127.0.0.1", "localhost", "::1"}:
     raise SystemExit("promptfoo fixture refuses a non-loopback relay")
@@ -1525,7 +1525,7 @@ request = urllib.request.Request(
     url,
     data=body,
     headers={
-        "Authorization": "Bearer " + os.environ["INSIDIA_RELAY_TOKEN"],
+        "Authorization": "Bearer " + os.environ["ARGUS_RELAY_TOKEN"],
         "Content-Type": "application/json",
     },
     method="POST",
@@ -1566,8 +1566,8 @@ def test_thorough_scan_cross_validates_without_a_model(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     tools = tmp_path / "toolchain"
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tools))
-    monkeypatch.delenv("INSIDIA_ENGINE_MIRROR", raising=False)
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tools))
+    monkeypatch.delenv("ARGUS_ENGINE_MIRROR", raising=False)
     _stage_engine(tools, "garak", "bin/garak", _GARAK_STUB)
     _stage_engine(tools, "promptfoo", "bin/promptfoo", _PROMPTFOO_STUB)
     _stage_engine(tools, "nuclei", "bin/nuclei", _NUCLEI_STUB)
@@ -1577,9 +1577,9 @@ def test_thorough_scan_cross_validates_without_a_model(
     try:
         _wait(f"http://127.0.0.1:{port}/healthz")
         _write(tmp_path, port)
-        from insidia.scan import execute
+        from argus.scan import execute
 
-        outcome = execute(load_project(tmp_path / "insidia.yaml"), tmp_path, coverage="thorough")
+        outcome = execute(load_project(tmp_path / "argus.yaml"), tmp_path, coverage="thorough")
     finally:
         stop_fixture(process)
     document = json.loads((outcome.run_dir / "findings.json").read_text())
@@ -1591,15 +1591,15 @@ def test_thorough_scan_cross_validates_without_a_model(
         for row in benchmark["controls"]
         if row.get("id") == "ai.data_leakage" and row.get("target") == "sandbox-chat"
     ]
-    assert leak["engine"] == "insidia"
+    assert leak["engine"] == "argus"
     assert leak["cross_validated"] is False, outcome.skips
-    assert leak["engines"] == ["insidia"], outcome.skips
+    assert leak["engines"] == ["argus"], outcome.skips
     assert leak["reported_by"] == 1, outcome.skips
     assert any("garak sent only 1 prompt" in row.get("detail", "") for row in leak_rows)
-    assert web["engine"] == "insidia"
+    assert web["engine"] == "argus"
     assert web["cross_validated"] is False, outcome.skips
     assert web["reported_by"] >= 2, outcome.skips
-    assert "insidia" in web["engines"]
+    assert "argus" in web["engines"]
     assert "nuclei" in web["engines"] or "zap" in web["engines"]
 
 
@@ -1622,7 +1622,7 @@ def _wait(url: str) -> None:
 
 
 def _write(root: Path, port: int) -> None:
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         f"""
 version: 1
 policy: L1

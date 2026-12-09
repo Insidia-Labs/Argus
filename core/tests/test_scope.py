@@ -1,9 +1,9 @@
 from pathlib import Path
 
 import pytest
-from insidia.cli import main
-from insidia.errors import ScopeError
-from insidia.scope import (
+from argus.cli import main
+from argus.errors import ScopeError
+from argus.scope import (
     LOCAL_HOSTS,
     ScopeHost,
     check_url,
@@ -83,7 +83,7 @@ def test_unauthorized_host_is_reported_before_confirmation() -> None:
 def test_scan_names_authorized_before_yes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1
@@ -102,7 +102,7 @@ targets:
     def explode(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("probed")
 
-    monkeypatch.setattr("insidia.scan.preflight", explode)
+    monkeypatch.setattr("argus.scan.preflight", explode)
     assert main(["scan", "--config", str(config)]) == 2
     out = capsys.readouterr().out
     assert "qa-out-of-scope.invalid needs authorized: true" in out
@@ -114,7 +114,7 @@ targets:
 def test_authorized_remote_host_still_needs_yes(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         """
 version: 1

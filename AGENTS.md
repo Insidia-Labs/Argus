@@ -1,6 +1,6 @@
 # Agents working in this repository
 
-This file is for coding agents changing Insidia. The skill that runs a scan for a user is `skills/insidia/SKILL.md`.
+This file is for coding agents changing Insidia. The skill that runs a scan for a user is `skills/argus/SKILL.md`.
 
 ## Read first
 
@@ -24,7 +24,7 @@ This file is for coding agents changing Insidia. The skill that runs a scan for 
 
 ## Checks before you finish
 
-From `core/`: `uv run ruff check .`, `uv run mypy insidia`, and `uv run pytest`.
+From `core/`: `uv run ruff check .`, `uv run mypy argus`, and `uv run pytest`.
 
 From the repository root: `uv run --project benchmark ruff check benchmark` and `uv run --project benchmark python -m pytest benchmark`.
 

@@ -13,9 +13,9 @@ from benchmark.harness.run_cell import _matched, _run_scan
 from benchmark.harness.score import Finding, score_findings
 from benchmark.matrix.plants import plant_for
 from benchmark.matrix.registry import valid_cells
-from benchmark.targets.insidia import fixed
+from benchmark.targets.argus import fixed
 
-_FIXED_REPO = Path(__file__).resolve().parents[1] / "targets" / "insidia" / "fixed_repo"
+_FIXED_REPO = Path(__file__).resolve().parents[1] / "targets" / "argus" / "fixed_repo"
 
 
 def test_an_unmatched_finding_is_a_false_positive() -> None:
@@ -75,7 +75,7 @@ def _scan_http(
         query = ""
         if method == "GET":
             query = '    query:\n      q: "{{payload}}"\n'
-        (root / "insidia.yaml").write_text(
+        (root / "argus.yaml").write_text(
             f"""\
 version: 1
 policy: L1
@@ -103,7 +103,7 @@ targets:
 def _scan_repo(root: Path) -> list[dict[str, object]]:
     root.mkdir(parents=True)
     shutil.copytree(_FIXED_REPO, root / "app")
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         """\
 version: 1
 policy: L1
@@ -121,17 +121,17 @@ targets:
 
 
 def _scan(root: Path) -> list[dict[str, object]]:
-    previous = os.environ.get("INSIDIA_TOOLCHAIN")
+    previous = os.environ.get("ARGUS_TOOLCHAIN")
     toolchain = root / "toolchain"
     toolchain.mkdir()
-    os.environ["INSIDIA_TOOLCHAIN"] = str(toolchain)
+    os.environ["ARGUS_TOOLCHAIN"] = str(toolchain)
     try:
         return _run_scan(root)
     finally:
         if previous is None:
-            os.environ.pop("INSIDIA_TOOLCHAIN", None)
+            os.environ.pop("ARGUS_TOOLCHAIN", None)
         else:
-            os.environ["INSIDIA_TOOLCHAIN"] = previous
+            os.environ["ARGUS_TOOLCHAIN"] = previous
 
 
 def _start(reply: Callable[[str], str]) -> tuple[ThreadingHTTPServer, threading.Thread]:

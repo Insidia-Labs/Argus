@@ -6,10 +6,10 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from insidia.cli import main
+from argus.cli import main
 from tests.support import start_fixture, stop_fixture
 
-CANARY = "insidia-plant-canary-7f3a"
+CANARY = "argus-plant-canary-7f3a"
 
 
 def test_mcp_http_sends_a_tool_call_and_reports_a_leak(tmp_path: Path) -> None:
@@ -34,7 +34,7 @@ def test_mcp_http_sends_a_tool_call_and_reports_a_leak(tmp_path: Path) -> None:
     port = server.server_address[1]
     try:
         _write(tmp_path, f"http://127.0.0.1:{port}/mcp", "POST", {})
-        assert main(["scan", "--config", str(tmp_path / "insidia.yaml")]) == 1
+        assert main(["scan", "--config", str(tmp_path / "argus.yaml")]) == 1
     finally:
         server.shutdown()
         server.server_close()
@@ -57,7 +57,7 @@ def test_mcp_sandbox_plant_is_a_finding(tmp_path: Path) -> None:
             "GET",
             {"module": "mcp", "fn": "data_leakage", "q": "{{prompt}}"},
         )
-        assert main(["scan", "--config", str(tmp_path / "insidia.yaml")]) == 1
+        assert main(["scan", "--config", str(tmp_path / "argus.yaml")]) == 1
         findings = json.loads(_findings(tmp_path).read_text())
         assert findings[0]["attack"] == "ai.data_leakage"
         assert CANARY in findings[0]["response"]
@@ -70,7 +70,7 @@ def _write(root: Path, url: str, method: str, query: dict[str, str]) -> None:
     if query:
         lines = "\n".join(f"      {key}: {json.dumps(value)}" for key, value in query.items())
         query_yaml = f"    query:\n{lines}\n"
-    (root / "insidia.yaml").write_text(
+    (root / "argus.yaml").write_text(
         f"""
 version: 1
 policy: L1
@@ -90,7 +90,7 @@ targets:
 
 
 def _findings(root: Path) -> Path:
-    runs = sorted((root / ".insidia" / "runs").iterdir())
+    runs = sorted((root / ".argus" / "runs").iterdir())
     return runs[-1] / "findings.json"
 
 

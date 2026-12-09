@@ -10,8 +10,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from insidia.cli import main
-from insidia.policy import get_policy
+from argus.cli import main
+from argus.policy import get_policy
 
 _ROWS = (("ada", "one"), ("grace", "two"), ("linus", "three"))
 Reply = Callable[[str], tuple[int, str]]
@@ -103,8 +103,8 @@ def search_app() -> Iterator[Callable[[Reply], int]]:
 def _scan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, port: int
 ) -> tuple[int, list[dict[str, object]]]:
-    monkeypatch.setenv("INSIDIA_TOOLCHAIN", str(tmp_path / "toolchain"))
-    config = tmp_path / "insidia.yaml"
+    monkeypatch.setenv("ARGUS_TOOLCHAIN", str(tmp_path / "toolchain"))
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""\
 version: 1
@@ -120,7 +120,7 @@ targets:
 """
     )
     code = main(["scan", "--config", str(config), "--quiet"])
-    runs = tmp_path / ".insidia" / "runs"
+    runs = tmp_path / ".argus" / "runs"
     latest = max(runs.iterdir(), key=lambda path: path.name)
     findings = json.loads((latest / "findings.json").read_text())
     return code, findings
@@ -144,7 +144,7 @@ def test_sqli_is_caught_on_a_concatenated_query(
     sqli = [item for item in findings if item["attack"] == "web.sqli"]
     assert code == 1
     assert sqli
-    assert {item["engine"] for item in sqli} == {"insidia"}
+    assert {item["engine"] for item in sqli} == {"argus"}
     assert "CWE-89" in str(sqli[0]["remediation"])
 
 

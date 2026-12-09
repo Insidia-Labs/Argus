@@ -3,8 +3,8 @@
 from pathlib import Path
 
 import yaml
-from insidia.adapters import ADAPTERS, ScopedUrl
-from insidia.upstream import _nuclei_path, _nuclei_yaml, _zap_plan
+from argus.adapters import ADAPTERS, ScopedUrl
+from argus.upstream import _nuclei_path, _nuclei_yaml, _zap_plan
 
 _NORMAL_URL = "http://127.0.0.1:8080/call?module=web&fn=ssti&q=%7B%7B7%2A7%7D%7D"
 _REPORT = "report.json"
@@ -13,7 +13,7 @@ _LEGACY_WORKSPACE = Path("/tmp/insidia-zap-workspace")
 _LEGACY_NORMAL = """\
 env:
   contexts:
-    - name: insidia
+    - name: argus
       urls:
         - http://127.0.0.1:8080/call?module=web&fn=ssti&q=%7B%7B7%2A7%7D%7D
   parameters:
@@ -57,7 +57,7 @@ def _expected(url: str, workspace: Path, report: str = _REPORT) -> dict[str, obj
         "env": {
             "contexts": [
                 {
-                    "name": "insidia",
+                    "name": "argus",
                     "urls": [url],
                 }
             ],
@@ -144,10 +144,10 @@ def test_prepare_writes_one_request_plan(tmp_path: Path) -> None:
 _NORMAL_PATH = "/call?module=web&fn=ssti&q=%7B%7B7*7%7D%7D"
 # Output of the interpolated Nuclei template for _NORMAL_PATH before safe_dump.
 _LEGACY_NUCLEI = """\
-id: insidia-web-ssti
+id: argus-web-ssti
 info:
-  name: insidia ssti
-  author: insidia
+  name: argus ssti
+  author: argus
   severity: high
 http:
   - method: GET
@@ -172,10 +172,10 @@ _HOSTILE_PATHS = (
 
 def _nuclei_expected(path: str) -> dict[str, object]:
     return {
-        "id": "insidia-web-ssti",
+        "id": "argus-web-ssti",
         "info": {
-            "name": "insidia ssti",
-            "author": "insidia",
+            "name": "argus ssti",
+            "author": "argus",
             "severity": "high",
         },
         "http": [

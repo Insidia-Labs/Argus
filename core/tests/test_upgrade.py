@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from insidia import __version__, upgrade
-from insidia.cli import main
-from insidia.errors import CliError
-from insidia.upgrade import (
+from argus import __version__, upgrade
+from argus.cli import main
+from argus.errors import CliError
+from argus.upgrade import (
     Release,
     detect_installer,
     fetch_latest,
@@ -175,7 +175,7 @@ def test_upgrade_installs_the_verified_wheel_not_a_git_tag(
     assert installed.endswith(f"insidia-{newer}-py3-none-any.whl")
     assert "git+" not in installed
     assert "@v" not in installed
-    assert f"Upgraded Insidia {__version__} to {newer}" in text
+    assert f"Upgraded Argus {__version__} to {newer}" in text
     assert Path(installed).read_bytes() == b"wheel-bytes"
 
 
@@ -259,7 +259,7 @@ def test_upgrade_refuses_a_movable_git_tag(monkeypatch: pytest.MonkeyPatch, tmp_
         tag="v9.0.0",
         version="9.0.0",
         url="https://example.test/v9.0.0",
-        wheel_url="git+https://github.com/Rushi-Balapure/Insidia-Labs-Argus@v9.0.0#subdirectory=core",
+        wheel_url="git+https://github.com/Insidia-Labs/Argus@v9.0.0#subdirectory=core",
     )
     with pytest.raises(CliError, match="tag can be moved"):
         upgrade.upgrade(
@@ -381,13 +381,13 @@ def test_release_document_pins_the_wheel_digest() -> None:
     digest = "ab" * 32
     document = {
         "tag_name": "v1.2.3",
-        "html_url": "https://github.com/Rushi-Balapure/Insidia-Labs-Argus/releases/tag/v1.2.3",
+        "html_url": "https://github.com/Insidia-Labs/Argus/releases/tag/v1.2.3",
         "target_commitish": "main",
         "assets": [
             {
                 "name": "insidia-1.2.3-py3-none-any.whl",
                 "browser_download_url": (
-                    "https://github.com/Rushi-Balapure/Insidia-Labs-Argus/releases/download/"
+                    "https://github.com/Insidia-Labs/Argus/releases/download/"
                     "v1.2.3/insidia-1.2.3-py3-none-any.whl"
                 ),
                 "digest": f"sha256:{digest}",
@@ -472,17 +472,17 @@ def test_read_url_requires_https() -> None:
 def test_upgrade_cache_honours_the_override(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("INSIDIA_UPGRADE_CACHE", str(tmp_path))
+    monkeypatch.setenv("ARGUS_UPGRADE_CACHE", str(tmp_path))
     assert upgrade_cache() == tmp_path
-    monkeypatch.delenv("INSIDIA_UPGRADE_CACHE")
-    assert upgrade_cache() == Path.home() / ".local" / "share" / "insidia" / "upgrade"
+    monkeypatch.delenv("ARGUS_UPGRADE_CACHE")
+    assert upgrade_cache() == Path.home() / ".local" / "share" / "argus" / "upgrade"
 
 
 def test_cli_upgrade_check_prints_json(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(
-        "insidia.cli.upgrade",
+        "argus.cli.upgrade",
         lambda check, force: upgrade.upgrade(
             check=check, force=force, latest=lambda: _release(__version__)
         ),
@@ -505,7 +505,7 @@ def test_cli_upgrade_reports_a_github_failure(
         raise CliError("could not check GitHub for the latest release: offline")
 
     monkeypatch.setattr(
-        "insidia.cli.upgrade",
+        "argus.cli.upgrade",
         lambda check, force: upgrade.upgrade(check=check, force=force, latest=offline),
     )
     assert main(["upgrade", "--json"]) == 2

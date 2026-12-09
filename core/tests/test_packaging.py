@@ -2,7 +2,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from insidia import __version__
+from argus import __version__
 
 
 def test_package_version_matches_pyproject() -> None:
@@ -27,7 +27,7 @@ def test_wheel_notices_match_the_repo_copies() -> None:
 
 def test_shipped_framework_maps_match_the_benchmark_copies() -> None:
     root = Path(__file__).resolve().parents[2]
-    packaged = Path(__file__).resolve().parents[1] / "insidia" / "mappings"
+    packaged = Path(__file__).resolve().parents[1] / "argus" / "mappings"
     names = (
         "owasp-llm-2026.yaml",
         "owasp-asi-2026.yaml",
@@ -42,7 +42,7 @@ def test_shipped_framework_maps_match_the_benchmark_copies() -> None:
 
 def test_shipped_report_logos_match_the_approved_brand_lockups() -> None:
     root = Path(__file__).resolve().parents[2]
-    packaged = root / "core" / "insidia" / "brand"
+    packaged = root / "core" / "argus" / "brand"
     lockups = root / "brand" / "lockups"
     for variant, master in (
         ("dark", "insidia-labs-horizontal-dark-transparent.svg"),

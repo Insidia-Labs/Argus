@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from insidia import repo_scan
+from argus import repo_scan
 
 
 def _write(root: Path, name: str, text: str) -> None:

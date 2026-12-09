@@ -4,7 +4,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from insidia.cli import main
+from argus.cli import main
 
 
 def test_graphql_target_sends_the_query_and_reports_ssti(tmp_path: Path) -> None:
@@ -31,7 +31,7 @@ def test_graphql_target_sends_the_query_and_reports_ssti(tmp_path: Path) -> None
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     port = server.server_address[1]
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""
 version: 1
@@ -60,5 +60,5 @@ targets:
 
 
 def _findings(root: Path) -> Path:
-    runs = sorted((root / ".insidia" / "runs").iterdir())
+    runs = sorted((root / ".argus" / "runs").iterdir())
     return runs[-1] / "findings.json"

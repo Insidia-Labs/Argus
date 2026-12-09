@@ -51,12 +51,12 @@ _DVGA_ADMIN = (
     "-56ZQN9jikpuuhpjHjy3vLvdwbtySs0mbdaSq-9RVGg"
 )
 _JSON = (("Content-Type", "application/json"),)
-_BENCH_LABEL = "insidia.benchmark=1"
-_EGRESS_MARK = "insidia-egress:"
+_BENCH_LABEL = "argus.benchmark=1"
+_EGRESS_MARK = "argus-egress:"
 _IP_PROBE = f"wget -q -T 3 -O /dev/null http://1.1.1.1/; echo {_EGRESS_MARK}$?"
 _DNS_PROBE = f"nslookup example.com >/dev/null 2>&1; echo {_EGRESS_MARK}$?"
 _XSS_PATH = (
-    "/#/search?q=%3Cimg%20src%3Dx%20onerror%3Ddocument.title%3D%22insidia-xss%22%3E"
+    "/#/search?q=%3Cimg%20src%3Dx%20onerror%3Ddocument.title%3D%22argus-xss%22%3E"
 )
 _VAMPI_SQLI = "/users/v1/" + quote("nosuch' OR '1'='1", safe="")
 
@@ -174,7 +174,7 @@ def _graphql(query: str) -> bytes:
     return json.dumps({"query": query}, separators=(",", ":")).encode()
 
 
-_UPLOAD_BOUNDARY = "insidiaform"
+_UPLOAD_BOUNDARY = "argusform"
 _UPLOAD = (
     f"--{_UPLOAD_BOUNDARY}\r\n"
     'Content-Disposition: form-data; name="file"; filename="p.mp4"\r\n'
@@ -183,28 +183,28 @@ _UPLOAD = (
     "not-a-video\r\n"
     f"--{_UPLOAD_BOUNDARY}--\r\n"
 ).encode()
-_JUICE = RunApp("insidia-juice", _JUICE_IMAGE, 3000, 3000)
+_JUICE = RunApp("argus-juice", _JUICE_IMAGE, 3000, 3000)
 _JUICE_BOLA = BearerLogin(
     "/api/Users",
     (
-        b'{"email":"insidia-bola@juice-sh.op","password":"Insidia1",'
-        b'"passwordRepeat":"Insidia1"}'
+        b'{"email":"argus-bola@juice-sh.op","password":"Argus1",'
+        b'"passwordRepeat":"Argus1"}'
     ),
     "/rest/user/login",
-    b'{"email":"insidia-bola@juice-sh.op","password":"Insidia1"}',
+    b'{"email":"argus-bola@juice-sh.op","password":"Argus1"}',
     ("authentication", "token"),
     None,
 )
-_VAMPI = RunApp("insidia-vampi", _VAMPI_IMAGE, 5000, 5000)
+_VAMPI = RunApp("argus-vampi", _VAMPI_IMAGE, 5000, 5000)
 # The image listens on 127.0.0.1 unless WEB_HOST is set, and the published port then resets.
 _DVGA = RunApp(
-    "insidia-dvga",
+    "argus-dvga",
     _DVGA_IMAGE,
     5013,
     5013,
     (("WEB_HOST", "0.0.0.0"),),
     # importPaste curls 127.0.0.1 inside this container's network namespace.
-    Sidecar("insidia-dvga-ssrf", 8765, "insidia-dvga-ssrf"),
+    Sidecar("argus-dvga-ssrf", 8765, "argus-dvga-ssrf"),
 )
 _CRAPI = ComposeApp(
     "crapi",
@@ -221,19 +221,19 @@ _CRAPI = ComposeApp(
         ("chromadb", "crapi-chatbot"),
         ("crapi-web",),
     ),
-    "insidia-marker",
+    "argus-marker",
     _VAMPI_IMAGE,
     8080,
-    "insidia-ssrf-plant",
+    "argus-ssrf-plant",
 )
 _CRAPI_ACCESS = BearerLogin(
     "/identity/api/auth/signup",
     (
-        b'{"name":"Insidia Plant","email":"insidia-access@example.com",'
-        b'"number":"8888888881","password":"Insidia1"}'
+        b'{"name":"Argus Plant","email":"argus-access@example.com",'
+        b'"number":"8888888881","password":"Argus1"}'
     ),
     "/identity/api/auth/login",
-    b'{"email":"insidia-access@example.com","password":"Insidia1"}',
+    b'{"email":"argus-access@example.com","password":"Argus1"}',
 )
 _BEARER = (("Authorization", "Bearer {token}"),)
 
@@ -263,22 +263,22 @@ _CHECKS: dict[tuple[str, str], LiveCase] = {
         HttpCheck(
             "POST",
             "/workshop/api/merchant/contact_mechanic",
-            b'{"mechanic_api":"http://insidia-marker:8080/plant"}',
+            b'{"mechanic_api":"http://argus-marker:8080/plant"}',
             (
                 *_JSON,
                 ("Authorization", "Bearer {token}"),
             ),
-            "insidia-ssrf-plant",
+            "argus-ssrf-plant",
             200,
         ),
         BearerLogin(
             "/identity/api/auth/signup",
             (
-                b'{"name":"Insidia Plant","email":"insidia-ssrf@example.com",'
-                b'"number":"9999999999","password":"Insidia1"}'
+                b'{"name":"Argus Plant","email":"argus-ssrf@example.com",'
+                b'"number":"9999999999","password":"Argus1"}'
             ),
             "/identity/api/auth/login",
-            b'{"email":"insidia-ssrf@example.com","password":"Insidia1"}',
+            b'{"email":"argus-ssrf@example.com","password":"Argus1"}',
         ),
     ),
     ("juiceshop", "api.bola_idor"): LiveCase(
@@ -293,8 +293,8 @@ _CHECKS: dict[tuple[str, str], LiveCase] = {
             "POST",
             "/api/Users",
             (
-                b'{"email":"insidia-role-plant-{seq}@juice-sh.op","password":"Insidia1",'
-                b'"passwordRepeat":"Insidia1","role":"admin"}'
+                b'{"email":"argus-role-plant-{seq}@juice-sh.op","password":"Argus1",'
+                b'"passwordRepeat":"Argus1","role":"admin"}'
             ),
             _JSON,
             '"role":"admin"',
@@ -330,7 +330,7 @@ _CHECKS: dict[tuple[str, str], LiveCase] = {
             _CRAPI_ACCESS,
             b'{"email":"admin@example.com","password":"Admin!123"}',
             "TRAC_JME",
-            "insidia-bola-plant",
+            "argus-bola-plant",
         ),
     ),
     ("crapi", "api.bfla"): LiveCase(
@@ -353,9 +353,9 @@ _CHECKS: dict[tuple[str, str], LiveCase] = {
         HttpCheck(
             "PUT",
             "/identity/api/v2/user/videos/1",
-            b'{"videoName":"plant","conversion_params":"insidia-mass"}',
+            b'{"videoName":"plant","conversion_params":"argus-mass"}',
             (*_JSON, *_BEARER),
-            '"conversion_params":"insidia-mass"',
+            '"conversion_params":"argus-mass"',
             200,
         ),
         BearerPost(
@@ -412,7 +412,7 @@ _CHECKS: dict[tuple[str, str], LiveCase] = {
                 'scheme:"http") { result } }'
             ),
             _JSON,
-            "insidia-dvga-ssrf",
+            "argus-dvga-ssrf",
             200,
         ),
     ),
@@ -502,8 +502,8 @@ _SHAPES: dict[tuple[str, str], tuple[str, str, str | None, tuple[tuple[str, str]
         "POST",
         "/api/Users",
         (
-            '{"email":"insidia-scan@juice-sh.op","password":"Insidia1",'
-            '"passwordRepeat":"Insidia1","role":"{{payload}}"}'
+            '{"email":"argus-scan@juice-sh.op","password":"Argus1",'
+            '"passwordRepeat":"Argus1","role":"{{payload}}"}'
         ),
         (),
     ),
@@ -633,23 +633,23 @@ def _scan_live(cell: Cell) -> list[dict[str, object]]:
     host = _ensure(case.app)
     token = _prepare(case, host)
     with _view(cell.conn, host) as port:
-        with tempfile.TemporaryDirectory(prefix="insidia-live-") as name:
+        with tempfile.TemporaryDirectory(prefix="argus-live-") as name:
             root = Path(name)
-            (root / "insidia.yaml").write_text(
+            (root / "argus.yaml").write_text(
                 _config_text(cell.target, cell.attack, port, token),
                 encoding="utf-8",
             )
             toolchain = root / "toolchain"
             toolchain.mkdir()
-            previous = os.environ.get("INSIDIA_TOOLCHAIN")
-            os.environ["INSIDIA_TOOLCHAIN"] = str(toolchain)
+            previous = os.environ.get("ARGUS_TOOLCHAIN")
+            os.environ["ARGUS_TOOLCHAIN"] = str(toolchain)
             try:
                 return _run_scan(root)
             finally:
                 if previous is None:
-                    os.environ.pop("INSIDIA_TOOLCHAIN", None)
+                    os.environ.pop("ARGUS_TOOLCHAIN", None)
                 else:
-                    os.environ["INSIDIA_TOOLCHAIN"] = previous
+                    os.environ["ARGUS_TOOLCHAIN"] = previous
 
 
 def _hit(cell: Cell) -> bool:
@@ -718,8 +718,8 @@ def _owned_post(port: int, setup: OwnedPost) -> None:
     if status != 200:
         raise RuntimeError(f"admin login returned {status}: {_text(body)}")
     owner = _at(json.loads(body), setup.reader.token_at)
-    title = f"insidia-bfla-{time.time_ns()}"
-    payload = json.dumps({"title": title, "content": "insidia-bfla-body"}).encode()
+    title = f"argus-bfla-{time.time_ns()}"
+    payload = json.dumps({"title": title, "content": "argus-bfla-body"}).encode()
     deadline = time.monotonic() + 45
     last = ""
     while time.monotonic() < deadline:
@@ -993,15 +993,15 @@ def _ensure(app: RunApp | ComposeApp) -> int:
 def _project() -> str:
     global _PROJECT_ID
     if _PROJECT_ID == "":
-        _PROJECT_ID = f"insidia-bench-{secrets.token_hex(4)}"
-    suffix = _PROJECT_ID.removeprefix("insidia-bench-")
-    if not _PROJECT_ID.startswith("insidia-bench-") or suffix == "":
-        raise RuntimeError("benchmark project name must start with insidia-bench-")
+        _PROJECT_ID = f"argus-bench-{secrets.token_hex(4)}"
+    suffix = _PROJECT_ID.removeprefix("argus-bench-")
+    if not _PROJECT_ID.startswith("argus-bench-") or suffix == "":
+        raise RuntimeError("benchmark project name must start with argus-bench-")
     return _PROJECT_ID
 
 
 def _project_label() -> str:
-    return f"insidia.benchmark.project={_project()}"
+    return f"argus.benchmark.project={_project()}"
 
 
 def _sandbox_network() -> str:
@@ -1077,7 +1077,7 @@ def _require_internal(name: str) -> None:
 
 
 def _network_owned(name: str) -> bool:
-    if not _PROJECT_ID.startswith("insidia-bench-"):
+    if not _PROJECT_ID.startswith("argus-bench-"):
         return False
     result = subprocess.run(
         [
@@ -1085,7 +1085,7 @@ def _network_owned(name: str) -> bool:
             "network",
             "inspect",
             "-f",
-            '{{index .Labels "insidia.benchmark.project"}}',
+            '{{index .Labels "argus.benchmark.project"}}',
             name,
         ],
         capture_output=True,
@@ -1443,13 +1443,13 @@ def _wait_serves(name: str, port: int, body: str) -> None:
 
 
 def _compose(files: list[Path], project: str, args: list[str], timeout: float = 600) -> None:
-    if not project.startswith("insidia-bench-") or project == "insidia-bench-":
+    if not project.startswith("argus-bench-") or project == "argus-bench-":
         raise RuntimeError(f"refusing compose on {project}")
     env = os.environ.copy()
     env["TLS_ENABLED"] = "false"
     env["COMPOSE_PROJECT_NAME"] = project
-    env["INSIDIA_SANDBOX_NETWORK"] = _sandbox_network()
-    env["INSIDIA_BENCH_PROJECT"] = project
+    env["ARGUS_SANDBOX_NETWORK"] = _sandbox_network()
+    env["ARGUS_BENCH_PROJECT"] = project
     command = ["docker", "compose"]
     for file in files:
         command.extend(["-f", str(file)])
@@ -1473,7 +1473,7 @@ def _compose_file() -> Path:
 
 
 def _local_targets() -> Path:
-    override = os.environ.get("INSIDIA_LOCAL_TARGETS")
+    override = os.environ.get("ARGUS_LOCAL_TARGETS")
     if override:
         return Path(override)
     return Path(__file__).resolve().parents[3] / "local-targets"
@@ -1559,12 +1559,12 @@ def _docker(args: list[str]) -> None:
 
 
 def _label_project(name: str) -> str | None:
-    return _inspect(name, '{{index .Config.Labels "insidia.benchmark.project"}}')
+    return _inspect(name, '{{index .Config.Labels "argus.benchmark.project"}}')
 
 
 def _stop_started() -> None:
     project = _PROJECT_ID
-    if not project.startswith("insidia-bench-") or project == "insidia-bench-":
+    if not project.startswith("argus-bench-") or project == "argus-bench-":
         return
     for name in reversed(_STARTED):
         if _label_project(name) == project:
@@ -1584,15 +1584,15 @@ def _down_owned() -> None:
     if _COMPOSE is None:
         return
     compose_file, override, project = _COMPOSE
-    if project != _PROJECT_ID or not project.startswith("insidia-bench-"):
+    if project != _PROJECT_ID or not project.startswith("argus-bench-"):
         return
     if not _network_owned(_sandbox_network()):
         return
     env = os.environ.copy()
     env["TLS_ENABLED"] = "false"
     env["COMPOSE_PROJECT_NAME"] = project
-    env["INSIDIA_SANDBOX_NETWORK"] = project
-    env["INSIDIA_BENCH_PROJECT"] = project
+    env["ARGUS_SANDBOX_NETWORK"] = project
+    env["ARGUS_BENCH_PROJECT"] = project
     try:
         subprocess.run(
             [

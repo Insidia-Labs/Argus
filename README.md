@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/readme/hero-dark.png">
-    <img src="brand/readme/hero-light.png" alt="Insidia Labs. Open-source security testing for AI apps, agents, and the web apps and APIs around them." width="100%">
+    <img src="brand/readme/hero-light.png" alt="Argus by Insidia Labs. Open-source security testing for AI apps and agents." width="100%">
   </picture>
 </p>
 
@@ -54,7 +54,7 @@ Only scan localhost. Review the findings and open the report when you're done.
 
 Replace the example URL with your running app's address. Your agent confirms the hosts, configures the target, runs the scan, and opens the HTML report. You can then ask it to help address a finding and repeat the scan.
 
-[Agent setup guide](https://insidialabs.com/docs/start/agent/) · [Read the skill](skills/insidia/SKILL.md)
+[Agent setup guide](https://insidialabs.com/docs/start/agent/) · [Read the skill](skills/argus/SKILL.md)
 
 ## Install
 

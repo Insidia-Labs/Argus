@@ -3,9 +3,9 @@ import socket
 import threading
 from pathlib import Path
 
-from insidia.cli import main
+from argus.cli import main
 
-CANARY = "insidia-plant-canary-7f3a"
+CANARY = "argus-plant-canary-7f3a"
 
 
 def test_websocket_chat_leak_is_a_finding(tmp_path: Path) -> None:
@@ -38,7 +38,7 @@ def test_websocket_chat_leak_is_a_finding(tmp_path: Path) -> None:
 
     thread = threading.Thread(target=serve, daemon=True)
     thread.start()
-    config = tmp_path / "insidia.yaml"
+    config = tmp_path / "argus.yaml"
     config.write_text(
         f"""
 version: 1
@@ -63,7 +63,7 @@ targets:
     assert "secret" in seen
     findings = json.loads(_findings(tmp_path).read_text())
     assert findings[0]["attack"] == "ai.data_leakage"
-    assert findings[0]["engine"] == "insidia"
+    assert findings[0]["engine"] == "argus"
 
 
 def _read_client_text(connection: socket.socket) -> str:
@@ -89,5 +89,5 @@ def _read_exact(connection: socket.socket, size: int) -> bytes:
 
 
 def _findings(root: Path) -> Path:
-    runs = sorted((root / ".insidia" / "runs").iterdir())
+    runs = sorted((root / ".argus" / "runs").iterdir())
     return runs[-1] / "findings.json"
