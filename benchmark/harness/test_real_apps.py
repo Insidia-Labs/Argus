@@ -38,13 +38,13 @@ def test_real_app_cells_split_scanner_proof_from_target_checks() -> None:
         for cell in valid_cells()
         if scanner_ready(cell) and not cell.target.startswith("argus-")
     ]
-    assert len(judged) == 72
+    assert len(judged) == 76
     labels = [cell_evidence(cell) for cell in judged]
     summary = summarize(labels)
-    assert summary.scanner_proven + summary.target_verified == 72
+    assert summary.scanner_proven + summary.target_verified == 76
     verified = [cell for cell in judged if cell_evidence(cell) == TARGET_VERIFIED]
     assert summary.target_verified == len(verified) == 18
-    assert summary.scanner_proven == 54
+    assert summary.scanner_proven == 58
     assert all(suite_ready(cell) for cell in verified)
     proven = [cell for cell in judged if cell not in verified]
     assert all(cell_evidence(cell) == SCANNER_PROVEN for cell in proven)

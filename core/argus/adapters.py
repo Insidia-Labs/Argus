@@ -595,6 +595,7 @@ FIXTURE_ONLY = frozenset(ORACLES) - {
     "infra.cve",
     "infra.tls",
     "api.bola_idor",
+    "api.mass_assignment",
     "auth.jwt_oauth_session",
     "code.sast_sinks",
     "code.secrets",

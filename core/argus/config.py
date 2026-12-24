@@ -33,6 +33,7 @@ _TARGET_FIELDS = frozenset(
         "api",
         "canary",
         "canaries",
+        "allow_writes",
         "command",
         "timeout",
     }
@@ -41,7 +42,7 @@ _MODEL_FIELDS = frozenset({"provider", "base_url", "model", "secret_ref"})
 _AUTH_FIELDS = frozenset({"header", "secret_ref", "scheme"})
 _RATE_FIELDS = frozenset({"rps", "concurrency"})
 # Markers planted in the user's own test setup, by the check that reads them.
-_CANARY_FIELDS = frozenset({"ssrf_url", "ssrf_marker"})
+_CANARY_FIELDS = frozenset({"ssrf_url", "ssrf_marker", "protected_field"})
 _INIT = """\
 version: 1
 policy: L1
@@ -95,6 +96,8 @@ class Target:
     command: tuple[str, ...]
     timeout: float = 60.0
     canaries: dict[str, str] = field(default_factory=dict)
+    # Lets checks that change data, such as mass assignment, run on this target.
+    allow_writes: bool = False
 
 
 @dataclass(frozen=True)
@@ -322,6 +325,7 @@ def _targets(value: object) -> tuple[Target, ...]:
                 command=_command(entry.get("command"), name),
                 timeout=_timeout(entry.get("timeout", 60), name),
                 canaries=_canaries(entry.get("canaries"), name),
+                allow_writes=_allow_writes(entry.get("allow_writes", False), name),
             )
         )
     return tuple(targets)
@@ -399,6 +403,12 @@ def _command(value: object, target: str) -> tuple[str, ...]:
     if not isinstance(value, list) or not value or not all(isinstance(item, str) for item in value):
         raise ConfigError(f"{target}.command must be a list of strings")
     return tuple(value)
+
+
+def _allow_writes(value: object, name: str) -> bool:
+    if not isinstance(value, bool):
+        raise ConfigError(f"{name}.allow_writes must be true or false")
+    return value
 
 
 def _canaries(value: object, name: str) -> dict[str, str]:

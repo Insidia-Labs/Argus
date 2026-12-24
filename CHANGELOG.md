@@ -20,6 +20,11 @@ Each `## ` heading is one release of the `insidia` CLI. The release workflow pub
   - The marker can't be part of the URL, so a reply that only echoes the URL never counts.
   - Blind SSRF, where the server fetches but never returns what it got, isn't caught.
   - Without the canaries, the check reports "not tested".
+- Targets accept `allow_writes: true`. Checks that change data run only on targets that set it, and report "not tested" elsewhere.
+- `api.mass_assignment` now works on real apps.
+  - It adds `canaries.protected_field`, a field only the server should set, to the target's JSON request with a random value.
+  - A reply that returns that value is a finding, unless a second request shows the reply echoes any field.
+  - It needs `allow_writes: true` and a JSON object `request_template`.
 
 ### Changed
 

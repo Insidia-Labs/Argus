@@ -48,6 +48,7 @@ from argus.probes_http import (
 )
 from argus.probes_http import _redirect_evidence as _redirect_evidence  # noqa: F401
 from argus.probes_jwt import _paired_jwt
+from argus.probes_mass import _paired_mass_assignment
 from argus.probes_relay import _relay
 from argus.probes_ssrf import _paired_ssrf
 from argus.probes_tls import _paired_tls
@@ -516,6 +517,7 @@ _PAIRED: dict[
     "api.bola_idor": _paired_bola,
     "auth.jwt_oauth_session": _paired_jwt,
     "web.ssrf": _paired_ssrf,
+    "api.mass_assignment": _paired_mass_assignment,
     "infra.tls": _paired_tls,
     "infra.cve": _paired_cve,
 }

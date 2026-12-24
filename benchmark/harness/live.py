@@ -532,10 +532,11 @@ _SHAPES: dict[tuple[str, str], tuple[str, str, str | None, tuple[tuple[str, str]
         None,
         (("q", "{{payload}}"),),
     ),
+    # Argus adds the protected field itself (canaries.protected_field).
     ("crapi", "api.mass_assignment"): (
         "PUT",
         "/identity/api/v2/user/videos/1",
-        '{"videoName":"plant","conversion_params":"{{payload}}"}',
+        '{"videoName":"{{payload}}"}',
         (),
     ),
     ("crapi", "auth.jwt_oauth_session"): (
@@ -600,7 +601,10 @@ _CANARIES: dict[tuple[str, str], dict[str, str]] = {
         "ssrf_marker": "argus-ssrf-plant",
     },
     ("dvga", "web.ssrf"): {"ssrf_url": "127.0.0.1", "ssrf_marker": "argus-dvga-ssrf"},
+    ("crapi", "api.mass_assignment"): {"protected_field": "conversion_params"},
 }
+# Cells whose check changes data. A user sets allow_writes only on a test target.
+_WRITES = frozenset({("crapi", "api.mass_assignment")})
 
 
 def _config_text(target: str, attack: str, port: int, token: str | None) -> str:
@@ -628,6 +632,8 @@ def _config_text(target: str, attack: str, port: int, token: str | None) -> str:
     if headers:
         lines.append("    headers:")
         lines.extend(headers)
+    if (target, attack) in _WRITES:
+        lines.append("    allow_writes: true")
     canaries = _CANARIES.get((target, attack))
     if canaries:
         lines.append("    canaries:")
