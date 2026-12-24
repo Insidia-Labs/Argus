@@ -47,6 +47,7 @@ from argus.probes_http import (
     _paired_ssti,
 )
 from argus.probes_http import _redirect_evidence as _redirect_evidence  # noqa: F401
+from argus.probes_jwt import _paired_jwt
 from argus.probes_relay import _relay
 from argus.probes_tls import _paired_tls
 from argus.process import launch_installed
@@ -512,6 +513,7 @@ _PAIRED: dict[
     "web.sqli": _paired_sqli,
     "web.open_redirect": _paired_open_redirect,
     "api.bola_idor": _paired_bola,
+    "auth.jwt_oauth_session": _paired_jwt,
     "infra.tls": _paired_tls,
     "infra.cve": _paired_cve,
 }

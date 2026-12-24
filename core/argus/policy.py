@@ -493,8 +493,9 @@ _CONTROLS = (
     ),
     _control(
         "auth.jwt_oauth_session",
-        ("api",),
-        "Reject tokens whose algorithm is none.",
+        _WEB_API,
+        "Verify every token's signature with one fixed algorithm and key. Reject tokens "
+        "with alg none, a broken signature, or a key id the client chose.",
         taxonomy=("owasp-api:API2", "owasp-web:A07"),
     ),
     _control(

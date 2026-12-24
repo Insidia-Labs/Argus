@@ -7,6 +7,12 @@ Each `## ` heading is one release of the `insidia` CLI. The release workflow pub
 ### Added
 
 - The repository scan flags SQL built from strings in Python, JavaScript, TypeScript and PHP, where a template literal, f-string, `%`, `.format()` or `+` puts values into a `SELECT`, `INSERT`, `UPDATE` or `DELETE`. The `code.sast_sinks` check reports these as "SQL built from a string", tagged CWE-89. Values passed as query parameters are not flagged.
+- `auth.jwt_oauth_session` now works on real apps, and on `web` targets as well as `api` ones:
+  - It takes the first JWT in the target's auth, headers, query, body or url.
+  - It sends three forged copies: alg `none`, a broken signature, and `kid: /dev/null` with an empty key.
+  - A forgery that gets the same reply as the real token, while an invalid token is answered differently, is a finding.
+  - If the reply doesn't depend on the token, or the config holds no JWT, the check reports "not tested".
+  - Findings name the forgery and never include a token.
 
 ### Changed
 

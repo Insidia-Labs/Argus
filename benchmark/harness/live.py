@@ -574,10 +574,17 @@ _SHAPES: dict[tuple[str, str], tuple[str, str, str | None, tuple[tuple[str, str]
         _gql('{ users(filter:"{{payload}}") { username } }'),
         (),
     ),
+    # DVGA reads the token from the query, so it sits there for Argus to tamper with.
+    # The payload slot is an unused variable, which DVGA ignores.
     ("dvga", "auth.jwt_oauth_session"): (
         "POST",
         "/graphql",
-        _gql('{ me(token:"{{payload}}") { username } }'),
+        json.dumps(
+            {
+                "query": f'{{ me(token:"{_DVGA_ADMIN}") {{ username }} }}',
+                "variables": {"q": "{{payload}}"},
+            }
+        ),
         (),
     ),
 }
