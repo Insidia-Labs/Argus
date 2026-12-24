@@ -6,7 +6,7 @@ import json
 import re
 import tomllib
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import NamedTuple
 
@@ -43,6 +43,10 @@ class RepoHit:
     line: str
     evidence: str
     location: str
+    # Set when the rule names a weakness other than the check's own.
+    title: str = ""
+    remediation: str = ""
+    taxonomy: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -134,17 +138,79 @@ _SINKS: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
         ("php-exec", re.compile(_NOT_A_METHOD + r"(?:eval|system|shell_exec|passthru|exec)\(")),
     ),
 }
+
+# A query built by inserting values into its text is a SQL injection sink (CWE-89).
+# Keywords match in upper case only: prose such as "delete from the list" is not SQL.
+# A value passed as a query parameter is not flagged.
+_SQL_TITLE = "SQL built from a string"
+_SQL_REMEDIATION = (
+    "Use parameterised queries so user input is never concatenated into SQL (CWE-89)."
+)
+_SQL_TAXONOMY = ("owasp-web:A03", "cwe:CWE-89")
+_SQL = r"\b(?:SELECT\b.*?\bFROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b"
+_OPEN = r"(?P<q>[\"'])"
+_INSIDE = r"(?:(?!(?P=q)).)*"
+_CLOSE = r"(?P=q)"
+_SQL_STRING = _OPEN + _INSIDE + _SQL + _INSIDE + _CLOSE
+_PY_FORMATTED = r"\s*(?:%\s*[\w(]|\.format\(|\+\s*\w)"
+_PY_FSTRING = r"(?<![\w.])[rR]?[fF][rR]?" + _OPEN
+_PY_CALL = (
+    r"\b(?:(?:execute|executemany|executescript|raw|extra)\(\s*"
+    r"|(?:filter|where|having|order_by|execute)\(\s*(?:sa\.|sqlalchemy\.)?text\(\s*)"
+)
+_SQL_SINKS: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
+    ".py": (
+        ("sql-fstring", re.compile(_PY_FSTRING + r"(?=" + _INSIDE + _SQL + r")" + _INSIDE + r"\{")),
+        ("sql-format", re.compile(_SQL_STRING + _PY_FORMATTED)),
+        ("sql-call", re.compile(_PY_CALL + _PY_FSTRING + _INSIDE + r"\{")),
+        ("sql-call", re.compile(_PY_CALL + _OPEN + _INSIDE + _CLOSE + _PY_FORMATTED)),
+    ),
+    ".js": (
+        ("sql-template", re.compile(r"`(?=[^`]*" + _SQL + r")[^`]*\$\{")),
+        ("sql-concat", re.compile(_SQL_STRING + r"\s*\+\s*\w")),
+    ),
+    ".php": (
+        ("sql-interpolation", re.compile(r"\"(?=[^\"]*" + _SQL + r")[^\"]*\$\w")),
+        ("sql-concat", re.compile(_SQL_STRING + r"\s*\.\s*\$")),
+    ),
+}
 for _alias in (".jsx", ".ts", ".tsx", ".mjs", ".cjs"):
     _SINKS[_alias] = _SINKS[".js"]
+    _SQL_SINKS[_alias] = _SQL_SINKS[".js"]
 _COMMENT = ("#", "//", "/*", "*")
+
+# Taxonomy tags a sink rule can report beyond the check's own.
+RULE_TAXONOMY = frozenset(_SQL_TAXONOMY)
+
+
+def _first_match(
+    code: str, rules: tuple[tuple[str, re.Pattern[str]], ...]
+) -> tuple[str, str] | None:
+    for rule, pattern in rules:
+        found = pattern.search(code)
+        if found is not None:
+            return rule, found.group(0)
+    return None
+
+
+def _line_hit(code: str, suffix: str) -> RepoHit | None:
+    """The first code sink on a line, else the first string-built SQL. No location yet."""
+    found = _first_match(code, _SINKS[suffix])
+    if found is not None:
+        return RepoHit(found[0], code, found[1], "")
+    found = _first_match(code, _SQL_SINKS.get(suffix, ()))
+    if found is not None:
+        rule, evidence = found
+        return RepoHit(rule, code, evidence, "", _SQL_TITLE, _SQL_REMEDIATION, _SQL_TAXONOMY)
+    return None
 
 
 def sinks(root: Path) -> RepoResult:
     hits: list[RepoHit] = []
     scanned = 0
     for path in _files(root):
-        rules = _SINKS.get(path.suffix.lower())
-        if rules is None:
+        suffix = path.suffix.lower()
+        if suffix not in _SINKS:
             continue
         text = _text(path)
         if text is None:
@@ -154,11 +220,9 @@ def sinks(root: Path) -> RepoResult:
             code = line.strip()
             if code.startswith(_COMMENT):
                 continue
-            for rule, pattern in rules:
-                found = pattern.search(code)
-                if found is not None:
-                    hits.append(RepoHit(rule, code, found.group(0), _where(root, path, number)))
-                    break
+            hit = _line_hit(code, suffix)
+            if hit is not None:
+                hits.append(replace(hit, location=_where(root, path, number)))
             if len(hits) >= _MAX_HITS:
                 return RepoResult(tuple(hits), "", scanned, "file")
     if not scanned:

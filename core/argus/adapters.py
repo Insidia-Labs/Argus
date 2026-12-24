@@ -93,6 +93,8 @@ class EngineHit:
     synopsis: str = ""
     description: str = ""
     remediation: str = ""
+    # Overrides the family's taxonomy when the hit names a weakness of its own.
+    taxonomy: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

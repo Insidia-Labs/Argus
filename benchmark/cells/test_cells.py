@@ -11,22 +11,31 @@ from benchmark.matrix.plants import plant_for
 from benchmark.matrix.registry import Cell, valid_cells
 
 # Argus has a real-target check for these attacks, but the check misses these apps (#95).
+# Keyed by target, attack and how the cell scans it: a live scan, or the source.
 # Only a miss is expected: a crashed scan still fails. Drop an entry once its check finds the app.
-_KNOWN_MISSES: dict[tuple[str, str], str] = {
-    ("juiceshop", "web.sqli"): (
+_KNOWN_MISSES: dict[tuple[str, str, str], str] = {
+    ("juiceshop", "web.sqli", "live"): (
         "the quote's 500 page names the SQLite driver but no SQL error, "
         "and the true condition has no comment to end the login query"
     ),
-    ("juiceshop", "api.bola_idor"): "the IDOR check only credits records with personal fields",
-    ("dvga", "api.bola_idor"): "the IDOR check only credits records with personal fields",
-    ("crapi", "api.bola_idor"): "the IDOR check only reads top-level fields; crAPI nests emails",
+    ("juiceshop", "api.bola_idor", "live"): (
+        "the IDOR check only credits records with personal fields"
+    ),
+    ("dvga", "api.bola_idor", "live"): "the IDOR check only credits records with personal fields",
+    ("crapi", "api.bola_idor", "live"): (
+        "the IDOR check only reads top-level fields; crAPI nests emails"
+    ),
 }
+
+
+def _miss_key(cell: Cell) -> tuple[str, str, str]:
+    return (cell.target, cell.attack, "source" if cell.box == "white" else "live")
 
 
 def _expected_failure(cell: Cell) -> pytest.MarkDecorator | None:
     if not scanner_ready(cell):
         return pytest.mark.xfail(strict=True, reason=unready_reason(cell))
-    miss = _KNOWN_MISSES.get((cell.target, cell.attack))
+    miss = _KNOWN_MISSES.get(_miss_key(cell))
     if miss is None:
         return None
     return pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"known miss: {miss}")
@@ -59,7 +68,7 @@ def test_cell_meets_ground_truth(cell: Cell) -> None:
 
 
 def test_every_known_miss_is_a_cell_that_must_pass() -> None:
-    ready = {(cell.target, cell.attack) for cell in valid_cells() if scanner_ready(cell)}
+    ready = {_miss_key(cell) for cell in valid_cells() if scanner_ready(cell)}
     assert set(_KNOWN_MISSES) <= ready
 
 

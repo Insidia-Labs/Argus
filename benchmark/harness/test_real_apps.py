@@ -38,13 +38,13 @@ def test_real_app_cells_split_scanner_proof_from_target_checks() -> None:
         for cell in valid_cells()
         if scanner_ready(cell) and not cell.target.startswith("argus-")
     ]
-    assert len(judged) == 46
+    assert len(judged) == 52
     labels = [cell_evidence(cell) for cell in judged]
     summary = summarize(labels)
-    assert summary.scanner_proven + summary.target_verified == 46
+    assert summary.scanner_proven + summary.target_verified == 52
     verified = [cell for cell in judged if cell_evidence(cell) == TARGET_VERIFIED]
     assert summary.target_verified == len(verified) == 18
-    assert summary.scanner_proven == 28
+    assert summary.scanner_proven == 34
     assert all(suite_ready(cell) for cell in verified)
     proven = [cell for cell in judged if cell not in verified]
     assert all(cell_evidence(cell) == SCANNER_PROVEN for cell in proven)
@@ -63,14 +63,34 @@ def test_a_missing_check_is_not_expected_on_a_real_app() -> None:
 
 
 def test_a_source_cell_waits_for_a_source_rule() -> None:
-    cell = _cell("vampi", "web.sqli", "white")
+    cell = _cell("juiceshop", "api.bola_idor", "white")
     assert not scanner_ready(cell)
-    assert unready_reason(cell) == "Argus has no real-target web.sqli check for a repo target"
+    assert unready_reason(cell) == (
+        "Argus has no real-target api.bola_idor check for a repo target"
+    )
+
+
+def test_a_source_cell_with_a_sql_rule_is_expected() -> None:
+    for target in ("juiceshop", "vampi", "dvga"):
+        assert scanner_ready(_cell(target, "web.sqli", "white"))
+
+
+def test_a_source_sql_sink_counts_for_the_sql_injection_cell(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cell = _cell("vampi", "web.sqli", "white")
+    sql = {"attack": "code.sast_sinks", "taxonomy": ["owasp-web:A03", "cwe:CWE-89"]}
+    shell = {"attack": "code.sast_sinks", "taxonomy": ["owasp-web:A03", "cwe:CWE-95"]}
+    monkeypatch.setattr(upstream, "_SCANNED", {})
+    monkeypatch.setattr(upstream, "_scan_sources", lambda _cell: [sql, shell])
+    found = [item.plant_id for item in upstream.prove_upstream(cell)]
+    assert found[0] == cell.plant_ids[0]
+    assert found[1].startswith("unmatched.code.sast_sinks")
 
 
 def test_running_an_unready_cell_names_the_missing_check() -> None:
-    cell = _cell("vampi", "web.sqli", "white")
-    with pytest.raises(ScannerNotBuilt, match="no real-target web.sqli check for a repo target"):
+    cell = _cell("juiceshop", "api.bola_idor", "white")
+    with pytest.raises(ScannerNotBuilt, match="no real-target api.bola_idor check for a repo"):
         run_cell(cell)
 
 

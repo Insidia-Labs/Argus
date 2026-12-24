@@ -203,7 +203,7 @@ def _probe_hit(
         hit.severity or chosen.severity,
         hit.confidence or "high",
         chosen.track,
-        chosen.taxonomy,
+        hit.taxonomy or chosen.taxonomy,
         hit.remediation or chosen.remediation,
         hit.upstream,
         hit.evidence,
@@ -523,7 +523,16 @@ def _judge_repo(
     """Hits across the repository's files, why nothing could be tested, and the real total."""
     result = _REPO_CHECKS[spec.family](repo_path(target, root))
     hits = [
-        EngineHit(f"argus-{hit.rule}", hit.rule, hit.line, hit.evidence, hit.location)
+        EngineHit(
+            f"argus-{hit.rule}",
+            hit.rule,
+            hit.line,
+            hit.evidence,
+            hit.location,
+            title=hit.title,
+            remediation=hit.remediation,
+            taxonomy=hit.taxonomy,
+        )
         for hit in result.hits
     ]
     return hits, result.untested, result.counted, result.unit

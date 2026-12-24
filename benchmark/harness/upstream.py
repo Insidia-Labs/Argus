@@ -131,7 +131,18 @@ def prove_upstream(cell: Cell) -> list[Finding]:
     if recorded is None:
         recorded = _scan_sources(cell)
         _SCANNED[key] = recorded
-    return _matched(cell, recorded)
+    return _matched(cell, [_as_attack(item) for item in recorded])
+
+
+def _as_attack(item: dict[str, object]) -> dict[str, object]:
+    """A source sink that carries an attack's CWE is that attack's finding."""
+    from benchmark.harness.run_cell import source_attacks
+
+    taxonomy = item.get("taxonomy")
+    if item.get("attack") != "code.sast_sinks" or not isinstance(taxonomy, list):
+        return item
+    named = [source_attacks()[tag] for tag in taxonomy if tag in source_attacks()]
+    return {**item, "attack": named[0]} if named else item
 
 
 def _scan_sources(cell: Cell) -> list[dict[str, object]]:

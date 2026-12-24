@@ -51,6 +51,87 @@ def test_safe_code_is_not_flagged(tmp_path: Path) -> None:
     assert "osv-scanner" in deps.untested
 
 
+def test_string_built_sql_is_a_sql_injection_sink(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "routes/login.ts",
+        "models.sequelize.query(`SELECT * FROM Users WHERE email = '${req.body.email}'`)\n",
+    )
+    _write(tmp_path, "routes/search.js", 'db.query("SELECT * FROM t WHERE n = \'" + q + "\'")\n')
+    _write(tmp_path, "models/user.py", "q = f\"SELECT * FROM users WHERE username = '{name}'\"\n")
+    _write(tmp_path, "core/views.py", "r.filter(text(\"title = '%s'\" % (a,)))\n")
+    _write(tmp_path, "db.py", 'cursor.execute("DELETE FROM users WHERE id = " + uid)\n')
+    _write(tmp_path, "old.py", "sql = \"UPDATE users SET name = '{}'\".format(name)\n")
+    _write(tmp_path, "index.php", '$r = mysqli_query($db, "SELECT * FROM users WHERE id = $id");\n')
+
+    hits = repo_scan.sinks(tmp_path).hits
+
+    assert {hit.location for hit in hits} == {
+        "routes/login.ts:1",
+        "routes/search.js:1",
+        "models/user.py:1",
+        "core/views.py:1",
+        "db.py:1",
+        "old.py:1",
+        "index.php:1",
+    }
+    assert all("cwe:CWE-89" in hit.taxonomy for hit in hits)
+    assert all(hit.title == "SQL built from a string" for hit in hits)
+    assert "cwe:CWE-89" in repo_scan.RULE_TAXONOMY
+
+
+def test_parameterised_sql_and_plain_text_are_not_flagged(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "db.py",
+        'cursor.execute("SELECT * FROM users WHERE id = %s", (uid,))\n'
+        'print(f"selected {n} rows")\n'
+        "label = f'Update {name} settings'\n"
+        'note = "delete from the list" + suffix\n',
+    )
+    _write(
+        tmp_path,
+        "app.ts",
+        "db.query('SELECT * FROM users WHERE id = ?', [id])\n"
+        "const q = `SELECT * FROM users`\n"
+        "log(`deleted ${n} items from cache`)\n",
+    )
+
+    assert repo_scan.sinks(tmp_path).hits == ()
+
+
+def test_a_code_sink_keeps_the_check_taxonomy(tmp_path: Path) -> None:
+    _write(tmp_path, "app.py", "import os\nos.system(cmd)\n")
+
+    assert [(hit.title, hit.taxonomy) for hit in repo_scan.sinks(tmp_path).hits] == [("", ())]
+
+
+def test_a_repo_scan_reports_string_built_sql_as_sql_injection(tmp_path: Path) -> None:
+    from argus.cli import main
+
+    source = tmp_path / "src"
+    _write(source, "models/user.py", "q = f\"SELECT * FROM users WHERE username = '{name}'\"\n")
+    (tmp_path / "argus.yaml").write_text(
+        "version: 1\npolicy: L1\ncoverage: standard\nscope:\n  - host: 127.0.0.1\n"
+        "targets:\n  code:\n    kind: repo\n    path: src\n",
+        encoding="utf-8",
+    )
+
+    code = main(["scan", "--config", str(tmp_path / "argus.yaml"), "--quiet"])
+
+    run_dir = next((tmp_path / ".argus" / "runs").iterdir())
+    findings = json.loads((run_dir / "findings.json").read_text(encoding="utf-8"))
+    controls = json.loads((run_dir / "benchmark.json").read_text(encoding="utf-8"))["controls"]
+    assert code == 1
+    assert [(item["attack"], item["location"]) for item in findings] == [
+        ("code.sast_sinks", "models/user.py:1")
+    ]
+    assert findings[0]["taxonomy"] == ["owasp-web:A03", "cwe:CWE-89"]
+    assert findings[0]["title"] == "SQL built from a string"
+    assert "parameterised queries" in findings[0]["remediation"]
+    assert {row["id"]: row["result"] for row in controls}["code.sast_sinks"] == "fail"
+
+
 def test_an_empty_repository_is_not_a_pass(tmp_path: Path) -> None:
     assert repo_scan.secrets(tmp_path).untested
     assert repo_scan.sinks(tmp_path).untested

@@ -2,6 +2,12 @@
 
 Each `## ` heading is one release of the `insidia` CLI. The release workflow publishes the section whose version matches the pushed `v*` tag as the GitHub release notes.
 
+## Unreleased
+
+### Added
+
+- The repository scan flags SQL built from strings in Python, JavaScript, TypeScript and PHP, where a template literal, f-string, `%`, `.format()` or `+` puts values into a `SELECT`, `INSERT`, `UPDATE` or `DELETE`. The `code.sast_sinks` check reports these as "SQL built from a string", tagged CWE-89. Values passed as query parameters are not flagged.
+
 ## 1.0.0
 
 The first versioned release of the Insidia CLI.

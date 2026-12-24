@@ -136,7 +136,26 @@ def _real_checks(kind: str) -> frozenset[str]:
     implemented = {
         row.name for row in inventory() if row.kind == "family" and row.readiness == "implemented"
     }
-    return frozenset(POLICIES["L1"].families(kind)) & implemented
+    real = frozenset(POLICIES["L1"].families(kind)) & implemented
+    if kind == "repo" and "code.sast_sinks" in real:
+        real |= frozenset(source_attacks().values()) & implemented
+    return real
+
+
+@functools.cache
+def source_attacks() -> dict[str, str]:
+    """CWE tag to the L1 family it names, for each CWE a repo sink rule reports."""
+    _ensure_argus_import()
+    from argus.policy import POLICIES
+    from argus.repo_scan import RULE_TAXONOMY
+
+    cwes = {tag for tag in RULE_TAXONOMY if tag.startswith("cwe:")}
+    return {
+        tag: control.family
+        for control in POLICIES["L1"].controls
+        for tag in control.taxonomy
+        if tag in cwes
+    }
 
 
 def cell_evidence(cell: Cell) -> str:
