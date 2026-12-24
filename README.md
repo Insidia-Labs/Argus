@@ -25,30 +25,30 @@
 
 ## Security testing for the AI app you're building
 
-Insidia helps you check your AI app, agent, web app, or API for security issues before you ship. Run a scan on your machine, open the report, and review the evidence and suggested fixes. After a change, rerun the checks to see what improved.
+Argus helps you check your AI app, agent, web app, or API for security issues before you ship. Run a scan on your machine, open the report, and review the evidence and suggested fixes. After a change, rerun the checks to see what improved.
 
-**Free and open source. No account required.** Use the CLI yourself, ask your coding agent to run it with the Insidia skill, or add scans to CI.
+**Free and open source. No account required.** Use the CLI yourself, ask your coding agent to run it with the Argus skill, or add scans to CI.
 
 - **Test your app's boundaries.** Check for prompt injection, exposed data, and application vulnerabilities. Available checks depend on your target and installed engines.
 - **Know what was checked.** Reports show findings, skipped checks, and coverage, with the engine behind each finding.
-- **Keep control of the scan.** Choose the hosts Insidia may test. Start on localhost and use your own model endpoint when needed.
+- **Keep control of the scan.** Choose the hosts Argus may test. Start on localhost and use your own model endpoint when needed.
 
 Some checks currently work only on the project's test apps, and external engine integrations are experimental. Use the report's coverage table to see what ran against your app. [See current coverage](https://insidialabs.com/docs/concepts/what-it-tests/).
 
 ## Use with your coding agent
 
-Install the **Insidia skill** to give your coding agent the steps for setting up a scan, reviewing findings, and opening your report. Run this from the project you want to test, then select your agent when prompted:
+Install the **Argus skill** to give your coding agent the steps for setting up a scan, reviewing findings, and opening your report. Run this from the project you want to test, then select your agent when prompted:
 
 ```bash
-npx skills add Rushi-Balapure/Insidia-Labs-Argus
+npx skills add Insidia-Labs/Argus
 ```
 
-The skill installer needs Node.js 22 or newer. Scans need Python 3.12 or newer and the Insidia CLI; the skill guides your agent through installing it with `uv` or `pipx`.
+The skill installer needs Node.js 22 or newer. Scans need Python 3.12 or newer and the Argus CLI; the skill guides your agent through installing it with `uv` or `pipx`.
 
 In Claude Code, Cursor, Codex, or another agent that supports skills and shell commands, tell it where your app is running:
 
 ```text
-Use the Insidia skill to test my app at http://127.0.0.1:8080/chat.
+Use the Argus skill to test my app at http://127.0.0.1:8080/chat.
 Only scan localhost. Review the findings and open the report when you're done.
 ```
 
@@ -62,42 +62,42 @@ Prefer the terminal? Install the CLI with Python 3.12 or newer and either `uv` o
 
 ```bash
 # uv (recommended)
-uv tool install "git+https://github.com/Rushi-Balapure/Insidia-Labs-Argus@v1.0.0#subdirectory=core"
+uv tool install insidia-argus
 
 # pipx
-pipx install "git+https://github.com/Rushi-Balapure/Insidia-Labs-Argus@v1.0.0#subdirectory=core"
+pipx install insidia-argus
 ```
 
-The current release is **v1.0.0**. Install from GitHub using the commands above; Insidia is not published on PyPI yet. [Full installation guide](https://insidialabs.com/docs/start/install/).
+The current release is **v1.1.0**, and the package on PyPI is `insidia-argus`. To install a tagged release straight from GitHub, use `uv tool install "git+https://github.com/Insidia-Labs/Argus@v1.1.0#subdirectory=core"`. [Full installation guide](https://insidialabs.com/docs/start/install/).
 
 Check your version and update to the latest release without reinstalling by hand:
 
 ```bash
-insidia --version
-insidia upgrade --check   # only report whether a newer release exists
-insidia upgrade           # install the latest release
+argus --version
+argus upgrade --check   # only report whether a newer release exists
+argus upgrade           # install the latest release
 ```
 
-`insidia upgrade` installs the wheel attached to the GitHub release after its SHA-256 matches the published checksum. It does not install from the git tag, because a tag can be moved.
+`argus upgrade` installs the wheel attached to the GitHub release after its SHA-256 matches the published checksum. It does not install from the git tag, because a tag can be moved.
 
-`insidia engines install` only installs hash-pinned engines. Python engines use a lock file, promptfoo uses `npm ci`, and each downloaded archive must match a pinned SHA-256. `--allow-unverified` does not turn those checks off.
+`argus engines install` only installs hash-pinned engines. Python engines use a lock file, promptfoo uses `npm ci`, and each downloaded archive must match a pinned SHA-256. `--allow-unverified` does not turn those checks off.
 
-Release notes are in [CHANGELOG.md](CHANGELOG.md) and on the [releases page](https://github.com/Rushi-Balapure/Insidia-Labs-Argus/releases).
+Release notes are in [CHANGELOG.md](CHANGELOG.md) and on the [releases page](https://github.com/Insidia-Labs/Argus/releases).
 
 ## Quickstart
 
 Start your app, then run these commands from its project directory. This example uses a chat endpoint at `http://127.0.0.1:8080/chat`; replace it with your app's URL:
 
 ```bash
-insidia init --url http://127.0.0.1:8080/chat
-insidia doctor
-insidia scan --policy L1
-insidia report --open
+argus init --url http://127.0.0.1:8080/chat
+argus doctor
+argus scan --policy L1
+argus report --open
 ```
 
-`init` writes `insidia.yaml`, where you configure the target, request format, and allowed hosts. For a web app, use `--kind web` with your URL. If the file already exists, edit it rather than running init again. `doctor` checks your setup; your app must already be running when you scan.
+`init` writes `argus.yaml`, where you configure the target, request format, and allowed hosts. For a web app, use `--kind web` with your URL. If the file already exists, edit it rather than running init again. `doctor` checks your setup; your app must already be running when you scan.
 
-The report opens in your browser and shows findings, evidence, remediation guidance, and checks that could not run. Each scan also saves files under `.insidia/runs/<run-id>/`:
+The report opens in your browser and shows findings, evidence, remediation guidance, and checks that could not run. Each scan also saves files under `.argus/runs/<run-id>/`:
 
 | Output | Use it for |
 | --- | --- |
@@ -109,15 +109,15 @@ The report opens in your browser and shows findings, evidence, remediation guida
 To repeat a scan after fixing your app:
 
 ```bash
-insidia rerun
-insidia report --open
+argus rerun
+argus report --open
 ```
 
 [Follow the quickstart](https://insidialabs.com/docs/start/quickstart/) · [Learn to read a report](https://insidialabs.com/docs/concepts/report/)
 
 ## What can I test?
 
-Insidia brings AI and application security checks into one scan. The areas below describe its intended coverage; support varies by target and engine. Check [what it tests](https://insidialabs.com/docs/concepts/what-it-tests/) for current availability. [SCORECARD.md](SCORECARD.md) lists each check, whether it judges a real target or only Argus's benchmark app, and which real apps in the benchmark prove it.
+Argus brings AI and application security checks into one scan. The areas below describe its intended coverage; support varies by target and engine. Check [what it tests](https://insidialabs.com/docs/concepts/what-it-tests/) for current availability. [SCORECARD.md](SCORECARD.md) lists each check, whether it judges a real target or only Argus's benchmark app, and which real apps in the benchmark prove it.
 
 | AI apps and agents | Web apps, APIs, and repositories |
 | --- | --- |
@@ -129,13 +129,13 @@ Insidia brings AI and application security checks into one scan. The areas below
 
 Start with **L1**, the baseline policy that needs no model. L2 and L3 are not available yet. Checks that need a model are skipped when none is configured. A skipped check is not a pass, and a scan with no findings does not establish that your app is secure.
 
-Use `insidia engines list` to see available engines. To add engines, name them explicitly, for example `insidia engines install garak zap`. Some engines have additional requirements; see the [engine guide](https://insidialabs.com/docs/concepts/engines/).
+Use `argus engines list` to see available engines. To add engines, name them explicitly, for example `argus engines install garak zap`. Some engines have additional requirements; see the [engine guide](https://insidialabs.com/docs/concepts/engines/).
 
 ## Configure your scan
 
-`insidia.yaml` holds your app's target and scope. Localhost is the default. Test only systems you own or have permission to test; every non-local host needs `authorized: true` in the scope and `--yes` when scanning.
+`argus.yaml` holds your app's target and scope. Localhost is the default. Test only systems you own or have permission to test; every non-local host needs `authorized: true` in the scope and `--yes` when scanning.
 
-Keep credentials in environment variables whose names start with `INSIDIA_` and reference them with `secret_ref: env:INSIDIA_APP_TOKEN`. Insidia rejects any other variable name and does not read it. Findings mask detected secrets, for example `[AWS_ACCESS_KEY len=20 fp=3f9a1c07]`. Configured values of at least four characters are masked only as whole tokens; shorter values are left as written so ordinary words stay intact. Password, API key, token, and authorization values are masked in place and the key stays visible.
+Keep credentials in environment variables whose names start with `ARGUS_` and reference them with `secret_ref: env:ARGUS_APP_TOKEN`. Until 2.0, `INSIDIA_` names are accepted too. Argus rejects any other variable name and does not read it. Findings mask detected secrets, for example `[AWS_ACCESS_KEY len=20 fp=3f9a1c07]`. Configured values of at least four characters are masked only as whole tokens; shorter values are left as written so ordinary words stay intact. Password, API key, token, and authorization values are masked in place and the key stays visible.
 
 [Configuration reference](https://insidialabs.com/docs/start/config/) · [Scope and permissions](https://insidialabs.com/docs/start/scope/) · [Run in CI](https://insidialabs.com/docs/guides/ci/)
 

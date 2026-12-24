@@ -1,8 +1,18 @@
 # Changelog
 
-Each `## ` heading is one release of the `insidia` CLI. The release workflow publishes the section whose version matches the pushed `v*` tag as the GitHub release notes.
+Each `## ` heading is one release of the `argus` CLI. The release workflow publishes the section whose version matches the pushed `v*` tag as the GitHub release notes.
 
-## Unreleased
+## 1.1.0
+
+Argus 1.1 renames the CLI to `argus`, makes more of its checks work on real apps, and tightens how scans and engines run. Which checks work on real apps, and which apps prove them, is listed in `SCORECARD.md`.
+
+### Renamed
+
+- The command is `argus`. `insidia` still works. It prints a deprecation notice on stderr and goes away in 2.0.0.
+- Environment variables are `ARGUS_*`. Until 2.0, the old `INSIDIA_*` names are still read, with a one-time notice.
+- New scans write `argus.yaml` and `.argus/runs`. `insidia.yaml` and `.insidia/runs` are still read, and engines already installed under the 1.0 toolchain directory stay in use.
+- The product, the built-in engine, probe ids, SARIF tool and rule ids, the MCP server and the user agent all say Argus.
+- Releases come from `Insidia-Labs/Argus`, the package is `insidia-argus`, and the image is `ghcr.io/insidia-labs/argus`.
 
 ### Added
 
@@ -40,12 +50,37 @@ Each `## ` heading is one release of the `insidia` CLI. The release workflow pub
 
 ### Changed
 
+- A `secret_ref` can only name `ARGUS_*` variables, or `INSIDIA_*` until 2.0. Before this, a config could name any environment variable and send its value to the configured host. Pull request scans take their checkout and config from the base commit.
+- Scope is checked against the addresses resolved when the scan starts, not only hostnames. Wrapped engines send their traffic through a local proxy, and a connection outside scope fails the check.
+- Engine installs and `argus upgrade` use hash-pinned locks, archive checksums and the release wheel's digest. A moved git tag can no longer replace an engine or Argus.
+- Masking:
+  - A scan fails when an auth `secret_ref` can't be resolved.
+  - Configured secrets are cleared after every scan.
+  - Passwords, `Authorization` values, and URL and query values are masked, with the key left visible.
+- The old-TLS check reports "not tested" on a network error. Before this, an unreachable host counted as refusing old TLS.
+- A pass that includes a limited engine result is marked low assurance.
+- The HTML report escapes quotes, allows only http(s) and relative links, and sets a hash-based Content-Security-Policy without `unsafe-inline`.
+- The MCP server logs internal failures, and it marks text that came from the target as untrusted.
 - Trivy runs with `--disable-telemetry`. Before this, Trivy 0.75 sent usage data to `check.trivy.dev`. The egress proxy refused it, and every check that used Trivy failed.
 - promptfoo 0.124 posts a "telemetry disabled" event to `r.promptfoo.app` even with telemetry off. The proxy still refuses it, but the refusal no longer fails the promptfoo check.
 - `web.sqli` treats a database driver in an error stack as a SQL error, for apps that hide the error message. Recognised drivers include Sequelize, node-postgres, MySQL, psycopg, PyMySQL, SQLAlchemy, JDBC and SQL Server.
 - `api.bola_idor` finds personal fields in nested objects. It also flags two kinds of reply:
   - records of different owners, when the same request with no credentials is refused
   - a record marked private (such as `public: false`) returned to a caller with no credentials
+
+### Install
+
+```bash
+uv tool install insidia-argus
+```
+
+The package is published to PyPI for the first time with this release. From GitHub:
+
+```bash
+uv tool install "git+https://github.com/Insidia-Labs/Argus@v1.1.0#subdirectory=core"
+```
+
+`pipx install` accepts the same names. To move from 1.0.0, run either command with `--force` once, then use `argus upgrade` from then on.
 
 ## 1.0.0
 
