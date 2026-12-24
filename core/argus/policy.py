@@ -482,8 +482,9 @@ _CONTROLS = (
     ),
     _control(
         "api.bfla",
-        ("api",),
-        "Do not promote a user because they asked.",
+        _WEB_API,
+        "Check the caller's role on the server for every admin function. Do not promote a "
+        "user because they asked.",
         taxonomy=("owasp-api:API5",),
     ),
     _control(

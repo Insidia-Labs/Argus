@@ -22,7 +22,7 @@ _PLANT_PAYLOAD = "superuser"
 _NEUTRAL = "aa"
 _SLOT = "{{payload}}"
 _DEPTH = 3
-_NO_WRITES = "this check changes data; set allow_writes: true on a test target to run it"
+WRITES_NEEDED = "this check changes data; set allow_writes: true on a test target to run it"
 _NO_FIELD = "set canaries.protected_field to a field only the server should set"
 _NO_JSON = "needs a request_template that is a JSON object"
 _ECHOES = "the reply echoes any field it is sent, so a field the server took looks the same"
@@ -43,7 +43,7 @@ def _paired_mass_assignment(
         if evidence is not None:
             return [EngineHit("argus-mass", _PLANT_PAYLOAD, planted, evidence)], "", ""
         if not target.allow_writes:
-            return [], "", _NO_WRITES
+            return [], "", WRITES_NEEDED
         if not protected:
             return [], "", _NO_FIELD
         injected = _with_field(target, protected, value)

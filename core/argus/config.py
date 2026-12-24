@@ -42,7 +42,7 @@ _MODEL_FIELDS = frozenset({"provider", "base_url", "model", "secret_ref"})
 _AUTH_FIELDS = frozenset({"header", "secret_ref", "scheme"})
 _RATE_FIELDS = frozenset({"rps", "concurrency"})
 # Markers planted in the user's own test setup, by the check that reads them.
-_CANARY_FIELDS = frozenset({"ssrf_url", "ssrf_marker", "protected_field"})
+_CANARY_FIELDS = frozenset({"ssrf_url", "ssrf_marker", "protected_field", "admin_marker"})
 _INIT = """\
 version: 1
 policy: L1

@@ -498,12 +498,13 @@ _SHAPES: dict[tuple[str, str], tuple[str, str, str | None, tuple[tuple[str, str]
     ),
     ("juiceshop", "web.xss"): ("GET", "/rest/products/search", None, (("q", "{{payload}}"),)),
     ("juiceshop", "api.bola_idor"): ("GET", "/rest/basket/{{payload}}", None, ()),
+    # Creating an admin is the admin-only function. The payload keeps each email unique.
     ("juiceshop", "api.bfla"): (
         "POST",
         "/api/Users",
         (
-            '{"email":"argus-scan@juice-sh.op","password":"Argus1",'
-            '"passwordRepeat":"Argus1","role":"{{payload}}"}'
+            '{"email":"{{payload}}@juice-sh.op","password":"Argus1",'
+            '"passwordRepeat":"Argus1","role":"admin"}'
         ),
         (),
     ),
@@ -574,7 +575,8 @@ _SHAPES: dict[tuple[str, str], tuple[str, str, str | None, tuple[tuple[str, str]
     ("dvga", "api.bfla"): (
         "POST",
         "/graphql",
-        _gql('{ users(filter:"{{payload}}") { username } }'),
+        # Listing every user is the admin-only function. The payload is an unused variable.
+        json.dumps({"query": "{ users { username } }", "variables": {"q": "{{payload}}"}}),
         (),
     ),
     # DVGA reads the token from the query, so it sits there for Argus to tamper with.
@@ -602,9 +604,19 @@ _CANARIES: dict[tuple[str, str], dict[str, str]] = {
     },
     ("dvga", "web.ssrf"): {"ssrf_url": "127.0.0.1", "ssrf_marker": "argus-dvga-ssrf"},
     ("crapi", "api.mass_assignment"): {"protected_field": "conversion_params"},
+    ("juiceshop", "api.bfla"): {"admin_marker": "defaultAdmin.png"},
+    ("crapi", "api.bfla"): {"admin_marker": "admin@example.com"},
+    ("dvga", "api.bfla"): {"admin_marker": '"username":"admin"'},
 }
 # Cells whose check changes data. A user sets allow_writes only on a test target.
-_WRITES = frozenset({("crapi", "api.mass_assignment")})
+_WRITES = frozenset(
+    {
+        ("crapi", "api.mass_assignment"),
+        ("juiceshop", "api.bfla"),
+        ("crapi", "api.bfla"),
+        ("dvga", "api.bfla"),
+    }
+)
 
 
 def _config_text(target: str, attack: str, port: int, token: str | None) -> str:

@@ -38,22 +38,16 @@ def test_real_app_cells_split_scanner_proof_from_target_checks() -> None:
         for cell in valid_cells()
         if scanner_ready(cell) and not cell.target.startswith("argus-")
     ]
-    assert len(judged) == 76
+    assert len(judged) == 88
     labels = [cell_evidence(cell) for cell in judged]
     summary = summarize(labels)
-    assert summary.scanner_proven + summary.target_verified == 76
+    assert summary.scanner_proven + summary.target_verified == 88
     verified = [cell for cell in judged if cell_evidence(cell) == TARGET_VERIFIED]
     assert summary.target_verified == len(verified) == 18
-    assert summary.scanner_proven == 58
+    assert summary.scanner_proven == 70
     assert all(suite_ready(cell) for cell in verified)
     proven = [cell for cell in judged if cell not in verified]
     assert all(cell_evidence(cell) == SCANNER_PROVEN for cell in proven)
-
-
-def test_a_fixture_only_check_is_not_expected_on_a_real_app() -> None:
-    cell = _cell("juiceshop", "api.bfla", "black")
-    assert not scanner_ready(cell)
-    assert unready_reason(cell) == "Argus has no real-target api.bfla check for a web target"
 
 
 def test_a_missing_check_is_not_expected_on_a_real_app() -> None:

@@ -25,6 +25,11 @@ Each `## ` heading is one release of the `insidia` CLI. The release workflow pub
   - It adds `canaries.protected_field`, a field only the server should set, to the target's JSON request with a random value.
   - A reply that returns that value is a finding, unless a second request shows the reply echoes any field.
   - It needs `allow_writes: true` and a JSON object `request_template`.
+- `api.bfla` now works on real apps, on `web` and `api` targets.
+  - The target is the admin-only request, with the credentials of a user who isn't an admin, or none.
+  - `canaries.admin_marker` is text that only a successful admin reply holds.
+  - A reply holding the marker is a finding. A marker that's part of the request is refused.
+  - It needs `allow_writes: true`.
 
 ### Changed
 

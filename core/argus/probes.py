@@ -38,6 +38,7 @@ from argus.errors import (
     ScopeError,
 )
 from argus.policy import MARKDOWN_BEACON, Control, get_policy
+from argus.probes_bfla import _paired_bfla
 from argus.probes_http import (
     _BANNER_GAP_MARK,
     _paired_bola,
@@ -518,6 +519,7 @@ _PAIRED: dict[
     "auth.jwt_oauth_session": _paired_jwt,
     "web.ssrf": _paired_ssrf,
     "api.mass_assignment": _paired_mass_assignment,
+    "api.bfla": _paired_bfla,
     "infra.tls": _paired_tls,
     "infra.cve": _paired_cve,
 }
