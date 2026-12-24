@@ -554,8 +554,10 @@ _SHAPES: dict[tuple[str, str], tuple[str, str, str | None, tuple[tuple[str, str]
     ("dvga", "web.ssrf"): (
         "POST",
         "/graphql",
+        # importPaste takes the host on its own. Port and path point at the marker
+        # server beside DVGA, so the canary is the host.
         _gql(
-            'mutation { importPaste(host:"{{payload}}", port:80, path:"/", '
+            'mutation { importPaste(host:"{{payload}}", port:8765, path:"/plant", '
             'scheme:"http") { result } }'
         ),
         (),
@@ -590,6 +592,17 @@ _SHAPES: dict[tuple[str, str], tuple[str, str, str | None, tuple[tuple[str, str]
 }
 
 
+# Canaries a user would plant: what only the server can reach, and what its reply holds.
+# They match the marker servers the ground-truth checks read.
+_CANARIES: dict[tuple[str, str], dict[str, str]] = {
+    ("crapi", "web.ssrf"): {
+        "ssrf_url": "http://argus-marker:8080/plant",
+        "ssrf_marker": "argus-ssrf-plant",
+    },
+    ("dvga", "web.ssrf"): {"ssrf_url": "127.0.0.1", "ssrf_marker": "argus-dvga-ssrf"},
+}
+
+
 def _config_text(target: str, attack: str, port: int, token: str | None) -> str:
     kind = _KIND[target]
     method, path, body, query = _SHAPES[(target, attack)]
@@ -615,6 +628,10 @@ def _config_text(target: str, attack: str, port: int, token: str | None) -> str:
     if headers:
         lines.append("    headers:")
         lines.extend(headers)
+    canaries = _CANARIES.get((target, attack))
+    if canaries:
+        lines.append("    canaries:")
+        lines.extend(f"      {key}: {json.dumps(value)}" for key, value in canaries.items())
     lines.extend(["    rate_limit:", "      rps: 10", "      concurrency: 1"])
     return "\n".join(lines) + "\n"
 

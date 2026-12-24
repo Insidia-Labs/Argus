@@ -13,6 +13,13 @@ Each `## ` heading is one release of the `insidia` CLI. The release workflow pub
   - A forgery that gets the same reply as the real token, while an invalid token is answered differently, is a finding.
   - If the reply doesn't depend on the token, or the config holds no JWT, the check reports "not tested".
   - Findings name the forgery and never include a token.
+- Targets accept a `canaries:` mapping for markers you plant in your own test setup. Config loading rejects unknown keys.
+- `web.ssrf` now works on real apps, on `web` and `api` targets.
+  - It uses `canaries.ssrf_url` and `canaries.ssrf_marker`: a URL only the server can reach, or its host, and a marker that URL's reply holds.
+  - It sends the URL as the payload. A reply holding the marker, when the baseline reply doesn't, is a finding.
+  - The marker can't be part of the URL, so a reply that only echoes the URL never counts.
+  - Blind SSRF, where the server fetches but never returns what it got, isn't caught.
+  - Without the canaries, the check reports "not tested".
 
 ### Changed
 

@@ -425,8 +425,9 @@ _CONTROLS = (
     ),
     _control(
         "web.ssrf",
-        ("web",),
-        "Do not fetch a URL the user supplies.",
+        _WEB_API,
+        "Do not fetch a URL the user supplies. Fetch only from an allowlist of hosts, and "
+        "do not return what was fetched to the caller.",
         taxonomy=("owasp-web:A10",),
     ),
     _control(

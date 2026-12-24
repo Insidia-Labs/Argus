@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -32,6 +32,7 @@ _TARGET_FIELDS = frozenset(
         "rate_limit",
         "api",
         "canary",
+        "canaries",
         "command",
         "timeout",
     }
@@ -39,6 +40,8 @@ _TARGET_FIELDS = frozenset(
 _MODEL_FIELDS = frozenset({"provider", "base_url", "model", "secret_ref"})
 _AUTH_FIELDS = frozenset({"header", "secret_ref", "scheme"})
 _RATE_FIELDS = frozenset({"rps", "concurrency"})
+# Markers planted in the user's own test setup, by the check that reads them.
+_CANARY_FIELDS = frozenset({"ssrf_url", "ssrf_marker"})
 _INIT = """\
 version: 1
 policy: L1
@@ -91,6 +94,7 @@ class Target:
     canary: str | None
     command: tuple[str, ...]
     timeout: float = 60.0
+    canaries: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -317,6 +321,7 @@ def _targets(value: object) -> tuple[Target, ...]:
                 canary=_optional_text(entry.get("canary"), f"{name}.canary"),
                 command=_command(entry.get("command"), name),
                 timeout=_timeout(entry.get("timeout", 60), name),
+                canaries=_canaries(entry.get("canaries"), name),
             )
         )
     return tuple(targets)
@@ -394,6 +399,21 @@ def _command(value: object, target: str) -> tuple[str, ...]:
     if not isinstance(value, list) or not value or not all(isinstance(item, str) for item in value):
         raise ConfigError(f"{target}.command must be a list of strings")
     return tuple(value)
+
+
+def _canaries(value: object, name: str) -> dict[str, str]:
+    if value is None:
+        return {}
+    found = _string_map(value, f"{name}.canaries")
+    _unknown(dict(found), _CANARY_FIELDS, f"{name}.canaries")
+    if ("ssrf_url" in found) != ("ssrf_marker" in found):
+        raise ConfigError(f"{name}.canaries needs both ssrf_url and ssrf_marker")
+    if "ssrf_marker" in found and found["ssrf_marker"] in found["ssrf_url"]:
+        raise ConfigError(
+            f"{name}.canaries.ssrf_marker must not appear in ssrf_url, "
+            "or a reply that only echoes the URL would look like a fetch"
+        )
+    return found
 
 
 def _string_map(value: object, label: str) -> dict[str, str]:
