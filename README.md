@@ -117,7 +117,7 @@ insidia report --open
 
 ## What can I test?
 
-Insidia brings AI and application security checks into one scan. The areas below describe its intended coverage; support varies by target and engine. Check [what it tests](https://insidialabs.com/docs/concepts/what-it-tests/) for current availability.
+Insidia brings AI and application security checks into one scan. The areas below describe its intended coverage; support varies by target and engine. Check [what it tests](https://insidialabs.com/docs/concepts/what-it-tests/) for current availability. [SCORECARD.md](SCORECARD.md) lists each check, whether it judges a real target or only Argus's benchmark app, and which real apps in the benchmark prove it.
 
 | AI apps and agents | Web apps, APIs, and repositories |
 | --- | --- |

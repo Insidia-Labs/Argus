@@ -31,6 +31,13 @@ Each `## ` heading is one release of the `insidia` CLI. The release workflow pub
   - A reply holding the marker is a finding. A marker that's part of the request is refused.
   - It needs `allow_writes: true`.
 
+- `SCORECARD.md` lists every check family:
+  - whether it judges a real target or only Argus's benchmark app
+  - which real apps in the benchmark prove it
+  - each wrapped engine's version, license and contract result
+
+  It's generated from the code, and the benchmark's tests fail when it's out of date.
+
 ### Changed
 
 - Trivy runs with `--disable-telemetry`. Before this, Trivy 0.75 sent usage data to `check.trivy.dev`. The egress proxy refused it, and every check that used Trivy failed.
