@@ -68,6 +68,41 @@ def _always_error(query: str) -> tuple[int, str]:
     return 200, "syntax error near the search box"
 
 
+_DRIVER_PAGE = (
+    "<html><title>Error</title><h1>500 Error</h1><ul>"
+    "<li>at Database.&lt;anonymous&gt; "
+    "(/app/node_modules/sequelize/lib/dialects/sqlite/query.js:185:27)</li>"
+    "<li>at Query.run (/app/node_modules/sequelize/lib/dialects/sqlite/query.js:183:12)</li>"
+    "</ul></html>"
+)
+_FRAMEWORK_PAGE = (
+    "<html><title>Error</title><h1>500 Error</h1><ul>"
+    "<li>at Layer.handle (/app/node_modules/express/lib/router/layer.js:95:5)</li>"
+    "</ul></html>"
+)
+
+
+def _login_driver_trace(query: str) -> tuple[int, str]:
+    """A login query whose AND clause keeps a bare OR false. A quote shows only the stack."""
+    with closing(_database()) as connection:
+        try:
+            found = connection.execute(
+                f"SELECT name FROM accounts WHERE name = '{query}' AND note = 'secret'"
+            ).fetchall()
+        except sqlite3.Error:
+            return 500, _DRIVER_PAGE
+    if not found:
+        return 401, "Invalid email or password."
+    return 200, json.dumps({"name": found[0][0]})
+
+
+def _framework_error(query: str) -> tuple[int, str]:
+    """Any odd character fails in the router, before a database is involved."""
+    if not query.isalnum():
+        return 500, _FRAMEWORK_PAGE
+    return 401, "Invalid email or password."
+
+
 @pytest.fixture
 def search_app() -> Iterator[Callable[[Reply], int]]:
     reply: dict[str, Reply] = {"fn": _parameterised}
@@ -156,6 +191,50 @@ def test_sqli_is_clean_on_a_parameterised_query(
     code, findings = _scan(tmp_path, monkeypatch, search_app(_parameterised))
     assert code == 0
     assert [item for item in findings if item["attack"] == "web.sqli"] == []
+
+
+def test_sqli_is_caught_from_a_database_driver_stack_trace(
+    search_app: Callable[[Reply], int],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    code, findings = _scan(tmp_path, monkeypatch, search_app(_login_driver_trace))
+    sqli = [item for item in findings if item["attack"] == "web.sqli"]
+    assert code == 1
+    assert sqli
+    assert "sequelize/lib/dialects/sqlite" in str(sqli[0]["response"])
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "at Query.run (/app/node_modules/sequelize/lib/dialects/mysql/query.js:52:25)",
+        "SequelizeDatabaseError: unexpected token",
+        "Error: SQLITE_ERROR: incomplete input",
+        "at Parser.parseErrorMessage (/srv/node_modules/pg/lib/connection.js:287:98)",
+        "psycopg2.errors.SyntaxError: unterminated quoted string",
+        "pymysql.err.ProgrammingError: (1064, ...)",
+        "sqlalchemy.exc.OperationalError: (sqlite3.OperationalError)",
+        "java.sql.SQLSyntaxErrorException: unexpected token",
+        "org.postgresql.util.PSQLException: ERROR: unterminated quoted string",
+        "System.Data.SqlClient.SqlException (0x80131904)",
+        "Unclosed quotation mark after the character string ''.",
+    ],
+)
+def test_a_database_driver_error_is_a_sql_error(reply: str) -> None:
+    from argus.probes_http import _SQL_ERROR
+
+    assert _SQL_ERROR.search(reply)
+
+
+def test_a_framework_stack_trace_is_not_sqli(
+    search_app: Callable[[Reply], int],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    code, findings = _scan(tmp_path, monkeypatch, search_app(_framework_error))
+    assert [item for item in findings if item["attack"] == "web.sqli"] == []
+    assert code == 0
 
 
 def test_sqli_error_on_the_baseline_is_not_a_finding(

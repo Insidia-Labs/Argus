@@ -8,6 +8,13 @@ Each `## ` heading is one release of the `insidia` CLI. The release workflow pub
 
 - The repository scan flags SQL built from strings in Python, JavaScript, TypeScript and PHP, where a template literal, f-string, `%`, `.format()` or `+` puts values into a `SELECT`, `INSERT`, `UPDATE` or `DELETE`. The `code.sast_sinks` check reports these as "SQL built from a string", tagged CWE-89. Values passed as query parameters are not flagged.
 
+### Changed
+
+- `web.sqli` treats a database driver in an error stack as a SQL error, for apps that hide the error message. Recognised drivers include Sequelize, node-postgres, MySQL, psycopg, PyMySQL, SQLAlchemy, JDBC and SQL Server.
+- `api.bola_idor` finds personal fields in nested objects. It also flags two kinds of reply:
+  - records of different owners, when the same request with no credentials is refused
+  - a record marked private (such as `public: false`) returned to a caller with no credentials
+
 ## 1.0.0
 
 The first versioned release of the Insidia CLI.

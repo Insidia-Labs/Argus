@@ -564,7 +564,8 @@ _SHAPES: dict[tuple[str, str], tuple[str, str, str | None, tuple[tuple[str, str]
         "POST",
         "/graphql",
         # DVGA types the id as Int. A quoted id gets a 400 before the resolver runs.
-        _gql("{ paste(id:{{payload}}) { id title content } }"),
+        # The public flag is what shows a private paste coming back to anyone.
+        _gql("{ paste(id:{{payload}}) { id title content public } }"),
         (),
     ),
     ("dvga", "api.bfla"): (

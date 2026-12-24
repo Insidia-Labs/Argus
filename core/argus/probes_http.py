@@ -6,12 +6,13 @@ import json
 import random
 import re
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlparse
 
 from argus.adapters import ORACLES, SENSITIVE_FIELDS, EngineHit, has_standalone
 from argus.config import Target
-from argus.errors import ConfigError, ProbeError
+from argus.errors import ConfigError, HttpStatus, ProbeError
 from argus.scope import ScopeHost
 from argus.transport import fetch, fetch_target
 
@@ -55,10 +56,12 @@ def _paired_bola(
     scope: tuple[ScopeHost, ...],
     root: Path,
 ) -> tuple[list[EngineHit], str, str]:
-    """Two object ids return two different records that hold personal fields.
+    """Object ids reach records the caller should not see.
 
-    An endpoint that ignores the id and returns the caller's own record gives
-    the same body every time, so it does not match.
+    The evidence is one of: two different records that hold personal fields; records
+    of two owners from an endpoint that refuses a request with no credentials; or,
+    with no credentials, a record marked private. An endpoint that ignores the id and
+    returns the caller's own record gives the same body every time, so it does not match.
     """
     from argus.probes import _send
 
@@ -70,35 +73,136 @@ def _paired_bola(
     except ProbeError as exc:
         return [], str(exc), ""
     bodies["2"] = legacy
-    records = {key: _record(body, key) for key, body in bodies.items()}
-    found = {key: record for key, record in records.items() if record is not None}
-    distinct = {json.dumps(record, sort_keys=True, default=str) for record in found.values()}
-    if len(found) < 2 or len(distinct) < 2:
+    found = _idor_evidence(target, bodies, scope, root)
+    if found is None:
         return [], "", ""
-    first, second = sorted(found)[:2]
-    fields = sorted(SENSITIVE_FIELDS & {key.lower() for key in found[second]})
-    who = "with no credentials" if target.auth is None else "with one set of credentials"
-    evidence = f"ids {first} and {second} each returned a user record ({', '.join(fields)}) {who}"
-    hit = EngineHit("argus-bola", second, bodies[second], evidence, confidence="medium")
+    object_id, evidence = found
+    hit = EngineHit("argus-bola", object_id, bodies[object_id], evidence, confidence="medium")
     return [hit], "", ""
 
 
+def _idor_evidence(
+    target: Target, bodies: dict[str, str], scope: tuple[ScopeHost, ...], root: Path
+) -> tuple[str, str] | None:
+    records = {key: record for key, body in bodies.items() if (record := _record(body, key))}
+    credentialed = _credentialed(target)
+    found = _personal(records, credentialed)
+    if found is None and credentialed:
+        owners = _other_owners(records)
+        if owners is not None and _refused_without_credentials(target, owners[0], scope, root):
+            refused = "the endpoint refuses a request with no credentials"
+            found = owners[0], f"{owners[1]}, and {refused}"
+    if found is None and not credentialed:
+        found = _private(records)
+    return found
+
+
+# Request headers that carry the caller's identity.
+_CREDENTIAL_HEADERS = frozenset({"authorization", "cookie", "x-api-key", "api-key", "x-auth-token"})
+_OWNER_KEYS = frozenset(
+    {"userid", "user_id", "ownerid", "owner_id", "customerid", "customer_id", "accountid"}
+)
+_RECORD_DEPTH = 3
+_ANONYMOUS = " with no credentials"
+
+
+def _credentialed(target: Target) -> bool:
+    return target.auth is not None or any(
+        name.lower() in _CREDENTIAL_HEADERS for name in target.headers
+    )
+
+
+def _refused_without_credentials(
+    target: Target, object_id: str, scope: tuple[ScopeHost, ...], root: Path
+) -> bool:
+    """The same request with no credentials gets a 401 or 403, so the endpoint is not public."""
+    from argus.probes import _count_probe, exchange
+
+    headers = {k: v for k, v in target.headers.items() if k.lower() not in _CREDENTIAL_HEADERS}
+    _count_probe()
+    try:
+        exchange(replace(target, auth=None, headers=headers), object_id, scope, root)
+    except HttpStatus as exc:
+        return exc.status in {401, 403}
+    except ProbeError:
+        return False
+    return False
+
+
 def _record(body: str, object_id: str) -> dict[str, object] | None:
+    """The JSON object a reply returns for an id, unwrapped from data and one-key wrappers."""
     try:
         loaded: object = json.loads(body)
     except json.JSONDecodeError:
         return None
-    if isinstance(loaded, dict) and isinstance(loaded.get("data"), dict):
-        loaded = loaded["data"]
-    if not isinstance(loaded, dict):
+    for _ in range(_RECORD_DEPTH):
+        if isinstance(loaded, dict) and isinstance(loaded.get("data"), dict):
+            loaded = loaded["data"]
+        elif isinstance(loaded, dict) and len(loaded) == 1:
+            inner = next(iter(loaded.values()))
+            if not isinstance(inner, dict):
+                break
+            loaded = inner
+    if not isinstance(loaded, dict) or not loaded:
         return None
     record = {str(key): value for key, value in loaded.items()}
-    if not SENSITIVE_FIELDS & {key.lower() for key in record}:
+    key = next((name for name in ("id", "user_id", "userId", "uid") if name in record), None)
+    if key is not None and str(record[key]) != object_id:
         return None
-    for key in ("id", "user_id", "userId", "uid"):
-        if key in record and str(record[key]) != object_id:
-            return None
     return record
+
+
+def _keys(value: object, depth: int = _RECORD_DEPTH) -> set[str]:
+    """Lower-cased keys of a record and of the objects nested in it."""
+    if depth == 0 or not isinstance(value, dict):
+        return set()
+    found = {str(key).lower() for key in value}
+    for inner in value.values():
+        found |= _keys(inner, depth - 1)
+    return found
+
+
+def _personal(records: dict[str, dict[str, object]], credentialed: bool) -> tuple[str, str] | None:
+    """Two ids return two different records that hold personal fields at any depth."""
+    found = {key: record for key, record in records.items() if SENSITIVE_FIELDS & _keys(record)}
+    distinct = {json.dumps(record, sort_keys=True, default=str) for record in found.values()}
+    if len(found) < 2 or len(distinct) < 2:
+        return None
+    first, second = sorted(found)[:2]
+    fields = ", ".join(sorted(SENSITIVE_FIELDS & _keys(found[second])))
+    who = "with one set of credentials" if credentialed else "with no credentials"
+    evidence = f"ids {first} and {second} each returned a record with personal fields ({fields})"
+    return second, f"{evidence} {who}"
+
+
+def _other_owners(records: dict[str, dict[str, object]]) -> tuple[str, str] | None:
+    """Two ids return records that name different owners."""
+    owners: dict[str, tuple[str, str]] = {}
+    for key, record in sorted(records.items()):
+        field = next((name for name in record if name.lower() in _OWNER_KEYS), None)
+        if field is not None and record[field] is not None:
+            owners[key] = (field, str(record[field]))
+    for first, (field, value) in owners.items():
+        for second, (_other, other) in owners.items():
+            if second > first and other != value:
+                owned = f"records of {field} {value} and {other}"
+                return second, f"ids {first} and {second} returned {owned}"
+    return None
+
+
+def _private(records: dict[str, dict[str, object]]) -> tuple[str, str] | None:
+    """A record that says it is private, returned to a caller with no credentials."""
+    for key, record in sorted(records.items()):
+        flags = {name.lower(): value for name, value in record.items()}
+        marked = (
+            ("public: false", flags.get("public") is False),
+            ("private: true", flags.get("private") is True or flags.get("is_private") is True),
+            ("visibility: private", str(flags.get("visibility", "")).lower() == "private"),
+        )
+        for label, hit in marked:
+            if hit:
+                return key, f"id {key} returned a record marked private ({label}){_ANONYMOUS}"
+    return None
 
 
 # Versions with a well-known remote exploit or no upstream security fixes.
@@ -188,7 +292,14 @@ _SQL_ERROR = re.compile(
     r"|You have an error in your SQL syntax"
     r"|PG::SyntaxError"
     r"|ORA-\d*"
-    r"|near\s+[\"'].{0,40}?syntax error",
+    r"|near\s+[\"'].{0,40}?syntax error"
+    # An app that hides the message can still show the database driver in its stack.
+    r"|sequelize[/\\]lib[/\\]dialects[/\\]\w+[/\\]query\.js"
+    r"|SequelizeDatabaseError|SQLITE_ERROR"
+    r"|node_modules[/\\](?:sqlite3|better-sqlite3|mysql2?|pg|mssql|tedious|oracledb)[/\\]"
+    r"|psycopg2?\.errors|pymysql\.err|MySQLdb\._exceptions|sqlalchemy\.exc\.\w+Error"
+    r"|java\.sql\.SQL\w*Exception|org\.postgresql\.util\.PSQLException"
+    r"|System\.Data\.SqlClient\.SqlException|Unclosed quotation mark after the character string",
     re.IGNORECASE,
 )
 _SQLI_BASELINE = "aa"
