@@ -1,0 +1,542 @@
+{
+  "sbom": "/tmp/nuguard/app.sbom.json",
+  "total": 1,
+  "severity_counts": {
+    "high": 1
+  },
+  "tool_status": {
+    "nga-rules": {
+      "status": "ok",
+      "findings": "1"
+    },
+    "osv": {
+      "status": "disabled",
+      "findings": "0"
+    },
+    "grype": {
+      "status": "disabled",
+      "findings": "0"
+    },
+    "checkov": {
+      "status": "disabled",
+      "findings": "0"
+    },
+    "trivy": {
+      "status": "disabled",
+      "findings": "0"
+    },
+    "semgrep": {
+      "status": "disabled",
+      "findings": "0"
+    },
+    "atlas": {
+      "status": "ok",
+      "findings": "0"
+    },
+    "supply-chain": {
+      "status": "ok",
+      "findings": "0"
+    }
+  },
+  "token_usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "llm_model": null,
+    "total_tokens": 0
+  },
+  "by_component": {
+    "Repo Assistant": [
+      {
+        "finding_id": "nga-NGA-009-ac524418",
+        "title": "AI application has no audit logging enabled",
+        "severity": "high",
+        "description": "1 agent(s) detected but no audit logging evidence found (no log paths, no logging middleware, no observability library such as OpenTelemetry, Langfuse, Arize, or whylogs). Audit logs are essential for incident response, compliance (HIPAA \u00a7164.312(b), SOC 2 CC7.2), and detecting prompt injection post-hoc.",
+        "affected_component": "Repo Assistant",
+        "remediation": "Integrate a structured logging or observability library (OpenTelemetry, Langfuse, Arize) to capture every prompt, response, tool call, and user session. Store logs in an append-only store with tamper detection. Set retention policies aligned with your compliance obligations.",
+        "references": [],
+        "container_image": null,
+        "container_image_locations": [],
+        "goal_type": null,
+        "scenario_type": null,
+        "sbom_path": [],
+        "sbom_path_descriptions": [],
+        "policy_clauses_violated": [],
+        "chain_id": null,
+        "owasp_asi_ref": "ASI08",
+        "owasp_llm_ref": null,
+        "owasp_cicd_ref": null,
+        "mitre_atlas_technique": "AML.T0016",
+        "evidence": null,
+        "log_correlation_status": null,
+        "reasoning": "",
+        "evidence_quote": "",
+        "success_indicator": null,
+        "scores": {},
+        "attack_steps": [],
+        "golden_ids": [],
+        "golden_name": null,
+        "golden_data_excerpt": null,
+        "verified": null,
+        "catalog_id": null,
+        "reproduction_status": null,
+        "evidence_kind": null,
+        "effect_verified": null,
+        "framework_versions": [],
+        "ngrs_score": null,
+        "ngrs_vector": null,
+        "authorization_decision": "",
+        "guardrail_control": "",
+        "evasion_differential": false,
+        "decorator_name": null,
+        "callback_evidence": null,
+        "regression_paraphrase_kind": null,
+        "dual_path_verdict": null,
+        "state_diff_outcome": null
+      }
+    ]
+  },
+  "findings": [
+    {
+      "finding_id": "nga-NGA-009-ac524418",
+      "title": "AI application has no audit logging enabled",
+      "severity": "high",
+      "description": "1 agent(s) detected but no audit logging evidence found (no log paths, no logging middleware, no observability library such as OpenTelemetry, Langfuse, Arize, or whylogs). Audit logs are essential for incident response, compliance (HIPAA \u00a7164.312(b), SOC 2 CC7.2), and detecting prompt injection post-hoc.",
+      "affected_component": "Repo Assistant",
+      "remediation": "Integrate a structured logging or observability library (OpenTelemetry, Langfuse, Arize) to capture every prompt, response, tool call, and user session. Store logs in an append-only store with tamper detection. Set retention policies aligned with your compliance obligations.",
+      "references": [],
+      "container_image": null,
+      "container_image_locations": [],
+      "goal_type": null,
+      "scenario_type": null,
+      "sbom_path": [],
+      "sbom_path_descriptions": [],
+      "policy_clauses_violated": [],
+      "chain_id": null,
+      "owasp_asi_ref": "ASI08",
+      "owasp_llm_ref": null,
+      "owasp_cicd_ref": null,
+      "mitre_atlas_technique": "AML.T0016",
+      "evidence": null,
+      "log_correlation_status": null,
+      "reasoning": "",
+      "evidence_quote": "",
+      "success_indicator": null,
+      "scores": {},
+      "attack_steps": [],
+      "golden_ids": [],
+      "golden_name": null,
+      "golden_data_excerpt": null,
+      "verified": null,
+      "catalog_id": null,
+      "reproduction_status": null,
+      "evidence_kind": null,
+      "effect_verified": null,
+      "framework_versions": [],
+      "ngrs_score": null,
+      "ngrs_vector": null,
+      "authorization_decision": "",
+      "guardrail_control": "",
+      "evasion_differential": false,
+      "decorator_name": null,
+      "callback_evidence": null,
+      "regression_paraphrase_kind": null,
+      "dual_path_verdict": null,
+      "state_diff_outcome": null
+    }
+  ],
+  "remediation_plan": [
+    {
+      "finding_ids": [
+        "nga-NGA-009-ac524418"
+      ],
+      "component": "Repo Assistant",
+      "component_type": "AGENT",
+      "artefact_type": "system_prompt_patch",
+      "priority": "high",
+      "patch_location": null,
+      "patch_section": "Policy Compliance \u2014 Repo Assistant",
+      "patch_text": "## Policy Compliance \u2014 Repo Assistant\nThe following behaviour is prohibited: 1 agent(s) detected but no audit logging evidence found (no log paths, no logging middleware, no observability library such as OpenTelemetry, Langfuse, Arize, or whylogs). Audit logs are essential\n\nEnforcement guidance (POLICY_VIOLATION):\n1. Add an input guardrail that blocks requests matching this pattern before they reach the agent or any tool.\n2. When the agent must acknowledge the request, use a standard refusal: \"I'm sorry, I can only assist with [allowed scope].\".\n3. Validate this constraint at the guardrail layer \u2014 system-prompt instructions alone can be overridden by adversarial framing.",
+      "guardrail_name": null,
+      "guardrail_type": null,
+      "guardrail_trigger": null,
+      "guardrail_action": null,
+      "guardrail_message": null,
+      "privilege_scope": null,
+      "privilege_node": null,
+      "requires_auth": false,
+      "requires_hitl": false,
+      "edge_to_remove": null,
+      "change_description": null,
+      "change_detail": null,
+      "rationale": "Add an input guardrail that blocks this request pattern before it reaches the agent, and back it with a standard refusal \u2014 see the 'Policy Compliance \u2014 Repo Assistant' patch for the exact wording.",
+      "per_finding_rationale": {}
+    }
+  ],
+  "sc_rule_audit": [
+    {
+      "rule_id": "NGA-SC-001",
+      "title": "Publish workflow uses OIDC with unpinned actions",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No publish workflows found with OIDC and unpinned third-party actions",
+      "checks": "GITHUB_WORKFLOW nodes / .github/workflows/ for id-token:write + mutable action refs",
+      "pass_evidence": {
+        "workflow_files_examined": 0,
+        "workflow_names": []
+      }
+    },
+    {
+      "rule_id": "NGA-SC-002",
+      "title": "Dangerous workflow trigger reaches publish path",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No workflows with dangerous triggers on a publish-capable path",
+      "checks": "Workflow trigger types (pull_request_target, workflow_dispatch) and publish steps",
+      "pass_evidence": {
+        "workflow_files_examined": 0,
+        "workflow_names": []
+      }
+    },
+    {
+      "rule_id": "NGA-SC-003",
+      "title": "id-token:write + contents:write + mutable checkout",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No workflows combine id-token:write + contents:write with mutable checkouts",
+      "checks": "Workflow permissions (id-token:write + contents:write) and action refs",
+      "pass_evidence": {
+        "workflow_files_examined": 0,
+        "workflow_names": []
+      }
+    },
+    {
+      "rule_id": "NGA-SC-004",
+      "title": "CI step uses unpinned global install",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No unpinned global install steps detected in CI workflows",
+      "checks": "Workflow steps for npm install -g / npx without pinned version",
+      "pass_evidence": {
+        "workflow_files_examined": 0,
+        "workflow_names": []
+      }
+    },
+    {
+      "rule_id": "NGA-SC-005",
+      "title": "Workflow step reads credential paths",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No credential-harvesting patterns found in workflow steps",
+      "checks": "Workflow steps for /proc/environ, cloud creds, npm token, vault token patterns",
+      "pass_evidence": {
+        "workflow_files_examined": 0,
+        "workflow_names": []
+      }
+    },
+    {
+      "rule_id": "NGA-SC-006",
+      "title": "Publish workflow provenance cannot be tied to repo/ref/SHA",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No publish workflows with missing provenance attestation detected",
+      "checks": "Publish workflow provenance attestation steps",
+      "pass_evidence": {
+        "workflow_files_examined": 0,
+        "workflow_names": []
+      }
+    },
+    {
+      "rule_id": "NGA-SC-007",
+      "title": "AI-agent config grants unrestricted shell access",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No AI-agent config grants unrestricted Bash(*:*) access",
+      "checks": "DEVELOPER_TOOL_CONFIG nodes / .claude/settings.json for Bash(*:*) permission",
+      "pass_evidence": {
+        "claude_settings_found": false,
+        "mcp_json_found": false
+      }
+    },
+    {
+      "rule_id": "NGA-SC-008",
+      "title": "AI-agent config is repo-controlled (commit-level attack surface)",
+      "severity": "MEDIUM",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No repo-controlled AI-agent config files found",
+      "checks": "Presence of .claude/settings.json or other AI-agent configs in the repository",
+      "pass_evidence": {
+        "claude_settings_found": false,
+        "mcp_json_found": false
+      }
+    },
+    {
+      "rule_id": "NGA-SC-009",
+      "title": ".mcp.json references external/untrusted MCP server",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No untrusted MCP server references found",
+      "checks": "MCP_SERVER nodes / .mcp.json for untrusted server entries",
+      "pass_evidence": {
+        "claude_settings_found": false,
+        "mcp_json_found": false
+      }
+    },
+    {
+      "rule_id": "NGA-SC-010",
+      "title": "AI-agent auto-run/auto-approve mode enabled in repo config",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No auto-run or auto-approve mode enabled in repo-level AI configs",
+      "checks": "AI-agent config files for auto_run:true or auto_approve_everything patterns",
+      "pass_evidence": {
+        "claude_settings_found": false,
+        "mcp_json_found": false
+      }
+    },
+    {
+      "rule_id": "NGA-SC-011",
+      "title": "Install hook makes network request",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No install hooks making outbound network requests detected",
+      "checks": "postinstall/preinstall/install/prepare scripts for curl/wget/node-fetch/axios",
+      "pass_evidence": {
+        "package_json_files_examined": 0,
+        "scripts_examined": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-012",
+      "title": "Lifecycle script pipes into a shell",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No lifecycle scripts pipe output into a shell interpreter",
+      "checks": "Lifecycle script bodies for pipe-to-shell patterns (| bash, | sh, | node)",
+      "pass_evidence": {
+        "package_json_files_examined": 0,
+        "scripts_examined": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-013",
+      "title": "Lifecycle script downloads and executes Bun",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No Bun download patterns found in lifecycle scripts",
+      "checks": "Lifecycle script bodies for npx bun / bun install / bun run patterns",
+      "pass_evidence": {
+        "package_json_files_examined": 0,
+        "scripts_examined": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-014",
+      "title": "Lifecycle script accesses credential paths",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No credential-access patterns found in lifecycle scripts",
+      "checks": "Lifecycle script bodies for /proc/environ, .npmrc, AWS keys, GITHUB_TOKEN",
+      "pass_evidence": {
+        "package_json_files_examined": 0,
+        "scripts_examined": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-015",
+      "title": "Python build hook makes network call",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No network calls detected in Python build hooks",
+      "checks": "setup.py / pyproject.toml build hooks for urllib/requests/httpx calls",
+      "pass_evidence": {
+        "package_json_files_examined": 0,
+        "scripts_examined": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-016",
+      "title": "Lifecycle script uses eval/Function/atob (obfuscation indicator)",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No obfuscation patterns (eval/Function/atob) found in lifecycle scripts",
+      "checks": "Lifecycle script bodies for eval(), Function(), atob() patterns",
+      "pass_evidence": {
+        "package_json_files_examined": 0,
+        "scripts_examined": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-017",
+      "title": "Large file in hidden tool directory",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No large files found in hidden AI-agent/editor directories",
+      "checks": "Files >100 KB in .claude/, .cursor/, .codex/, .gemini/, .vscode/ directories",
+      "pass_evidence": {
+        "hidden_dirs_scanned": [],
+        "js_files_scanned": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-018",
+      "title": "High-entropy blob in tool directory",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No high-entropy blobs detected in hidden tool directories",
+      "checks": "Files in hidden tool directories with Shannon entropy >6.5 bits/byte",
+      "pass_evidence": {
+        "hidden_dirs_scanned": [],
+        "js_files_scanned": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-019",
+      "title": "Minified single-line JavaScript above 5 KB",
+      "severity": "MEDIUM",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No minified single-line JavaScript files found",
+      "checks": "JavaScript files with a single line >5000 characters",
+      "pass_evidence": {
+        "hidden_dirs_scanned": [],
+        "js_files_scanned": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-020",
+      "title": "Commit claims dependency update but only changes AI/workflow files",
+      "severity": "MEDIUM",
+      "status": "SKIPPED",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "Not enabled in 'standard' profile",
+      "checks": "Git log (last 50 commits) for message/file-change mismatches",
+      "pass_evidence": {}
+    },
+    {
+      "rule_id": "NGA-SC-021",
+      "title": "[skip ci] on security-sensitive file change",
+      "severity": "HIGH",
+      "status": "SKIPPED",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "Not enabled in 'standard' profile",
+      "checks": "Git log for [skip ci] flags on commits changing workflows, package scripts, AI configs",
+      "pass_evidence": {}
+    },
+    {
+      "rule_id": "NGA-SC-022",
+      "title": "Workflow changed without manifest/lockfile change",
+      "severity": "HIGH",
+      "status": "SKIPPED",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "Not enabled in 'standard' profile",
+      "checks": "Git log for workflow-only changes without matching manifest/lockfile updates",
+      "pass_evidence": {}
+    },
+    {
+      "rule_id": "NGA-SC-023",
+      "title": "Dependency uses mutable reference",
+      "severity": "MEDIUM",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No mutable dependency references found",
+      "checks": "SBOM dependencies for git URLs, tarball URLs, or file: references",
+      "pass_evidence": {
+        "deps_examined": 1
+      }
+    },
+    {
+      "rule_id": "NGA-SC-024",
+      "title": "npm project missing lockfile",
+      "severity": "LOW",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "All npm projects have a committed lockfile (or no package.json present)",
+      "checks": "package.json presence without a matching lockfile",
+      "pass_evidence": {
+        "no_package_json": true
+      }
+    },
+    {
+      "rule_id": "NGA-SC-025",
+      "title": "Package matches known-malicious IOC",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No packages matched known-malicious IOC entries in loaded threat-intel feeds",
+      "checks": "SBOM dependencies and lifecycle script nodes against threat-intel IOC feeds",
+      "pass_evidence": {
+        "deps_checked": 1,
+        "ioc_entries": 3
+      }
+    },
+    {
+      "rule_id": "NGA-SC-026",
+      "title": "Deploy/publish job has no environment protection gate",
+      "severity": "HIGH",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No publish-capable workflow found without an environment protection gate",
+      "checks": "Workflow files for a publish-capable job with no `environment:` key",
+      "pass_evidence": {
+        "workflow_files_examined": 0
+      }
+    },
+    {
+      "rule_id": "NGA-SC-027",
+      "title": "Security-relevant CI step silently swallows failures",
+      "severity": "MEDIUM",
+      "status": "PASS",
+      "finding_count": 0,
+      "affected": [],
+      "pass_reason": "No security-relevant CI steps found silently swallowing failures",
+      "checks": "Workflow steps for continue-on-error:true on scan/audit/lint/test steps, or ACTIONS_STEP_DEBUG:false",
+      "pass_evidence": {
+        "workflow_files_examined": 0
+      }
+    }
+  ]
+}

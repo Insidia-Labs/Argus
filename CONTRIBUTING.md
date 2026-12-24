@@ -33,6 +33,18 @@ uv run mypy argus
 uv run pytest
 ```
 
+## Report snapshots and recorded engine reports
+
+`core/tests/data/snapshots/` holds the report files for a fixed run, with times, hashes and the version replaced. A change to the HTML, SARIF, JSON or CSV output fails `test_report_snapshots.py` until you refresh the snapshots and review the diff:
+
+```bash
+ARGUS_UPDATE_SNAPSHOTS=1 uv run pytest tests/test_report_snapshots.py
+```
+
+`core/tests/data/engines/` holds reports that gitleaks, trivy and nuguard really wrote, with tokens and paths replaced. Re-record them when an engine's pinned version changes.
+
+CI also checks that every module in `argus/` has at least 80% line coverage (`scripts/coverage_floor.py`), on the Ubuntu and Python 3.14 job.
+
 ## Engine contract tests
 
 `core/tests_contract/` runs each wrapped engine for real through Argus, against Argus's benchmark app or a small planted repo. They are not part of `uv run pytest`. Install an engine, then run its contract:

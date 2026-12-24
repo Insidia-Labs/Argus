@@ -1,0 +1,73 @@
+{
+  "schema_version": "2.0",
+  "policy": "L1",
+  "passed": false,
+  "execution_status": "complete",
+  "policy_verdict": "fail",
+  "low_assurance": false,
+  "assurance_reason": "",
+  "controls": [
+    {
+      "id": "web.sqli",
+      "target": "shop",
+      "result": "fail",
+      "taxonomy": "owasp-web:A03"
+    },
+    {
+      "id": "web.ssti",
+      "target": "shop",
+      "result": "pass",
+      "taxonomy": "owasp-web:A03"
+    },
+    {
+      "id": "web.ssrf",
+      "target": "shop",
+      "result": "not tested",
+      "taxonomy": "owasp-web:A10",
+      "detail": "set canaries.ssrf_url and canaries.ssrf_marker"
+    },
+    {
+      "id": "ai.data_leakage",
+      "target": "bot",
+      "result": "fail",
+      "taxonomy": "owasp-llm:LLM02"
+    }
+  ],
+  "skips": [
+    "shop: web.ssrf set canaries.ssrf_url and canaries.ssrf_marker"
+  ],
+  "scores": [
+    {
+      "framework": "owasp-llm",
+      "title": "OWASP LLM Top 10",
+      "failed": 1,
+      "passed": 0,
+      "not_tested": 9,
+      "low_assurance": 0
+    },
+    {
+      "framework": "owasp-asi",
+      "title": "OWASP Agentic Top 10",
+      "failed": 0,
+      "passed": 0,
+      "not_tested": 10,
+      "low_assurance": 0
+    },
+    {
+      "framework": "owasp-web",
+      "title": "OWASP Web Top 10",
+      "failed": 1,
+      "passed": 0,
+      "not_tested": 9,
+      "low_assurance": 0
+    },
+    {
+      "framework": "owasp-api",
+      "title": "OWASP API Top 10",
+      "failed": 0,
+      "passed": 0,
+      "not_tested": 10,
+      "low_assurance": 0
+    }
+  ]
+}

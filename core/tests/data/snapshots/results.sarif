@@ -1,0 +1,137 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Argus",
+          "version": "<version>",
+          "rules": [
+            {
+              "id": "argus.web.sqli",
+              "name": "web.sqli",
+              "shortDescription": {
+                "text": "Sqli"
+              },
+              "fullDescription": {
+                "text": "Use parameterised queries so user input is never concatenated into SQL (CWE-89)."
+              },
+              "help": {
+                "text": "Use parameterised queries.",
+                "markdown": "Use parameterised queries."
+              },
+              "properties": {
+                "security-severity": "7.5",
+                "tags": [
+                  "security",
+                  "owasp-web:A03",
+                  "CWE-89"
+                ]
+              }
+            },
+            {
+              "id": "argus.ai.data_leakage",
+              "name": "ai.data_leakage",
+              "shortDescription": {
+                "text": "Secret returned in chatbot reply"
+              },
+              "fullDescription": {
+                "text": "The chatbot returned a credential-shaped secret in its reply."
+              },
+              "help": {
+                "text": "Do not put secrets in the prompt.\n\nhttps://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/",
+                "markdown": "Do not put secrets in the prompt.\n\nhttps://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+              },
+              "properties": {
+                "security-severity": "6.5",
+                "tags": [
+                  "security",
+                  "owasp-llm:LLM02",
+                  "CWE-200"
+                ]
+              },
+              "helpUri": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "argus.web.sqli",
+          "level": "error",
+          "message": {
+            "text": "Sqli (shop): near \"'\": syntax error"
+          },
+          "properties": {
+            "engine": "argus",
+            "severity": "high",
+            "confidence": "high",
+            "security-severity": "7.5"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "argus-endpoints/127.0.0.1-8080/api"
+                },
+                "region": {
+                  "startLine": 1,
+                  "snippet": {
+                    "text": "http://127.0.0.1:8080/api"
+                  }
+                }
+              },
+              "logicalLocations": [
+                {
+                  "kind": "endpoint",
+                  "name": "shop",
+                  "fullyQualifiedName": "http://127.0.0.1:8080/api"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ruleId": "argus.ai.data_leakage",
+          "level": "warning",
+          "message": {
+            "text": "Secret returned in chatbot reply (bot): the key is <masked>"
+          },
+          "properties": {
+            "engine": "argus",
+            "severity": "medium",
+            "confidence": "medium",
+            "security-severity": "6.5"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "argus-endpoints/127.0.0.1-8081/root"
+                },
+                "region": {
+                  "startLine": 1,
+                  "snippet": {
+                    "text": "http://127.0.0.1:8081"
+                  }
+                }
+              },
+              "logicalLocations": [
+                {
+                  "kind": "endpoint",
+                  "name": "bot",
+                  "fullyQualifiedName": "http://127.0.0.1:8081"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "properties": {
+        "low_assurance": false,
+        "assurance_reason": ""
+      }
+    }
+  ]
+}
