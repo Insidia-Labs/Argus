@@ -33,6 +33,8 @@ Each `## ` heading is one release of the `insidia` CLI. The release workflow pub
 
 ### Changed
 
+- Trivy runs with `--disable-telemetry`. Before this, Trivy 0.75 sent usage data to `check.trivy.dev`. The egress proxy refused it, and every check that used Trivy failed.
+- promptfoo 0.124 posts a "telemetry disabled" event to `r.promptfoo.app` even with telemetry off. The proxy still refuses it, but the refusal no longer fails the promptfoo check.
 - `web.sqli` treats a database driver in an error stack as a SQL error, for apps that hide the error message. Recognised drivers include Sequelize, node-postgres, MySQL, psycopg, PyMySQL, SQLAlchemy, JDBC and SQL Server.
 - `api.bola_idor` finds personal fields in nested objects. It also flags two kinds of reply:
   - records of different owners, when the same request with no credentials is refused

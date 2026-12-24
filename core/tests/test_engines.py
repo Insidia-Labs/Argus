@@ -601,6 +601,8 @@ def test_repo_engines_are_pointed_at_the_repo(
         assert any(str(repo) in arg for arg in invocation.args)
         if name == "trivy":
             assert "--skip-version-check" in invocation.args
+            # Trivy 0.75 sends usage data to check.trivy.dev, which the egress proxy refuses.
+            assert "--disable-telemetry" in invocation.args
             assert "--skip-db-update" in invocation.args
             assert "--skip-java-db-update" in invocation.args
         if name == "osv-scanner":

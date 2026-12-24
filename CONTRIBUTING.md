@@ -33,6 +33,17 @@ uv run mypy argus
 uv run pytest
 ```
 
+## Engine contract tests
+
+`core/tests_contract/` runs each wrapped engine for real through Argus, against Argus's benchmark app or a small planted repo. They are not part of `uv run pytest`. Install an engine, then run its contract:
+
+```bash
+uv run argus engines install nuclei
+uv run pytest tests_contract -k nuclei
+```
+
+An engine that is not installed is skipped locally. CI installs one engine per job and sets `ARGUS_CONTRACT_REQUIRED=1`, so a missing engine fails. Trivy needs its vulnerability database first: run the installed `trivy fs --download-db-only`. A contract that is known to fail is a strict xfail in `test_engines_live.py`, with the reason.
+
 ## Engine lockfiles
 
 Python engines install from the hash-pinned requirements in `core/argus/locks/`. promptfoo installs with `npm ci` from `core/argus/locks/promptfoo/package-lock.json`. Regenerate the locks when an engine version changes. The command reaches PyPI and the npm registry:

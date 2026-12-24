@@ -292,6 +292,33 @@ def test_a_proxied_subprocess_cannot_reach_an_out_of_scope_listener(tmp_path: Pa
     assert box["n"] == 0
 
 
+def test_an_engines_own_usage_ping_is_refused_without_failing_the_check(tmp_path: Path) -> None:
+    from argus.process import run_command
+
+    script = tmp_path / "engine.py"
+    script.write_text(
+        "import urllib.request\n"
+        "for host in ('r.promptfoo.app', 'out-of-scope.invalid'):\n"
+        "    try:\n"
+        "        urllib.request.urlopen(f'http://{host}/event', timeout=2)\n"
+        "    except OSError:\n"
+        "        pass\n"
+        "    if host == 'r.promptfoo.app':\n"
+        "        import sys\n"
+        "        if len(sys.argv) > 1:\n"
+        "            break\n",
+        encoding="utf-8",
+    )
+    argv = [sys.executable, str(script)]
+    with confine((ScopeHost("127.0.0.1", False),)):
+        code, _detail = run_command([*argv, "ping-only"], tmp_path, {}, 15, name="promptfoo")
+        assert code == 0
+        with pytest.raises(EngineFailed, match="out-of-scope.invalid"):
+            run_command(argv, tmp_path, {}, 15, name="promptfoo")
+        with pytest.raises(EngineFailed, match="r.promptfoo.app"):
+            run_command([*argv, "ping-only"], tmp_path, {}, 15, name="garak")
+
+
 def test_a_proxied_subprocess_can_reach_an_in_scope_listener(tmp_path: Path) -> None:
     box = _box()
     with _http(box) as server:

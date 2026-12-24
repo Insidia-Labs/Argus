@@ -57,6 +57,9 @@ def _repo_prepare(engine: str) -> Callable[[ProbeSpec, RepoPath, Path], Invocati
                 "--output",
                 report,
                 "--skip-version-check",
+                # Without this, Trivy sends usage data to check.trivy.dev and the
+                # egress proxy refuses it, which fails the whole check.
+                "--disable-telemetry",
                 *_vuln_db_flags("--skip-db-update", "--skip-java-db-update"),
                 source,
             )

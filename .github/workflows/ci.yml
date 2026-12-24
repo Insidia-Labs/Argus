@@ -53,6 +53,41 @@ jobs:
       - run: uv run python -m pytest
         working-directory: benchmark
 
+  # Each wrapped engine, installed and run for real through Argus (core/tests_contract).
+  # A missing engine fails the job instead of skipping. Known breaks are strict xfails.
+  contract:
+    name: contract (${{ matrix.engine }})
+    strategy:
+      fail-fast: false
+      matrix:
+        engine:
+          [catalog, gitleaks, trivy, nuguard, nuclei, zap, dalfox, httpx, katana, garak, promptfoo, pyrit]
+    runs-on: ubuntu-latest
+    env:
+      ARGUS_CONTRACT_REQUIRED: "1"
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: core/uv.lock
+      - run: uv python install 3.14
+      - run: uv sync --locked
+      - name: Install the engine
+        if: matrix.engine != 'catalog'
+        run: uv run argus engines install "${{ matrix.engine }}"
+      - name: Download Trivy's vulnerability database outside the scan's egress proxy
+        if: matrix.engine == 'trivy'
+        run: |
+          trivy="$(uv run python -c 'from argus.engines import program_for; print(program_for("trivy"))')"
+          "$trivy" fs --download-db-only --disable-telemetry --no-progress
+      - run: uv run pytest tests_contract -k "${{ matrix.engine }}" -p no:cacheprovider
+
   core:
     name: core (${{ matrix.os }}, ${{ matrix.python-version }})
     strategy:

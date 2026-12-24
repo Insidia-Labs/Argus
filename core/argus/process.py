@@ -152,10 +152,19 @@ def launch_installed(invocation: object, workspace: Path) -> None:
         raise EngineFailed(f"{program.name} exited {code}{extra}")
 
 
+# Hosts an engine calls on its own to report usage, whatever its settings say.
+# promptfoo 0.124 posts a "telemetry disabled" event even with telemetry off. The
+# proxy still refuses these, and nothing leaves, so they do not fail the check.
+_VENDOR_HOSTS: dict[str, frozenset[str]] = {
+    "promptfoo": frozenset({"r.promptfoo.app", "a.promptfoo.app", "api.promptfoo.dev"}),
+}
+
+
 def _leave_scope(gate: Gate | None, mark: int, label: str) -> None:
     if gate is None:
         return
-    blocked = gate.since(mark)
+    vendor = _VENDOR_HOSTS.get(label, frozenset())
+    blocked = [item for item in gate.since(mark) if item.host.lower() not in vendor]
     if not blocked:
         return
     first = blocked[0]
