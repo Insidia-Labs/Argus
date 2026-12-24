@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import functools
 import io
 import json
 import os
@@ -46,7 +47,7 @@ _PLANT_FILES = {
 class ScannerNotBuilt(Exception):
     def __init__(self, cell: Cell) -> None:
         self.cell = cell
-        super().__init__(f"{cell.cell_id} is owned by phase {cell.phase} and has no scanner yet")
+        super().__init__(f"{cell.cell_id}: {unready_reason(cell)}")
 
 
 class ScanError(Exception):
@@ -88,19 +89,54 @@ class SandboxCall:
 
 
 def scanner_ready(cell: Cell) -> bool:
-    """True when this cell's plant is one the scanner can prove."""
+    """True when this cell's plant is one the scanner can prove.
+
+    A real-app cell also needs an Argus check that judges a real target of the kind
+    it scans. A fixture-only check only recognises Argus's benchmark app.
+    """
     if cell.phase not in {"1B", "1C"}:
         return False
     if plant_for(cell.target, cell.attack).location.startswith(_ARGUS):
         return True
-    from benchmark.harness.live import live_ready
     from benchmark.harness.suite import suite_ready
 
-    if cell.phase == "1C":
-        return live_ready(cell) or suite_ready(cell)
+    if cell.phase == "1C" and suite_ready(cell):
+        return True
+    kind = _scanned_kind(cell)
+    return kind is not None and cell.attack in _real_checks(kind)
+
+
+def unready_reason(cell: Cell) -> str:
+    """Why a cell that is not scanner ready is expected to fail."""
+    kind = _scanned_kind(cell)
+    if kind is None:
+        return f"phase {cell.phase} scanner is not built"
+    return f"Argus has no real-target {cell.attack} check for a {kind} target"
+
+
+def _scanned_kind(cell: Cell) -> str | None:
+    """The Argus target kind a real-app cell's scan uses, or None with no scan path."""
+    from benchmark.harness.live import _KIND, live_ready
     from benchmark.harness.upstream import upstream_ready
 
-    return upstream_ready(cell) or live_ready(cell)
+    if upstream_ready(cell):
+        return "repo"
+    if live_ready(cell):
+        return _KIND[cell.target]
+    return None
+
+
+@functools.cache
+def _real_checks(kind: str) -> frozenset[str]:
+    """L1 families Argus runs on this kind of target that judge a real target."""
+    _ensure_argus_import()
+    from argus.policy import POLICIES
+    from argus.readiness import inventory
+
+    implemented = {
+        row.name for row in inventory() if row.kind == "family" and row.readiness == "implemented"
+    }
+    return frozenset(POLICIES["L1"].families(kind)) & implemented
 
 
 def cell_evidence(cell: Cell) -> str:

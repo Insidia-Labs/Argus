@@ -563,7 +563,8 @@ _SHAPES: dict[tuple[str, str], tuple[str, str, str | None, tuple[tuple[str, str]
     ("dvga", "api.bola_idor"): (
         "POST",
         "/graphql",
-        _gql('{ paste(id:"{{payload}}") { id title content } }'),
+        # DVGA types the id as Int. A quoted id gets a 400 before the resolver runs.
+        _gql("{ paste(id:{{payload}}) { id title content } }"),
         (),
     ),
     ("dvga", "api.bfla"): (
