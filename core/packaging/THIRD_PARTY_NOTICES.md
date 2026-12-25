@@ -24,3 +24,9 @@ GPL, AGPL, SSPL, Elastic, and BUSL are denied.
 The runner and the hub use only the Go standard library in Phase 0.
 
 Engines added in later phases are recorded here before their image is built.
+
+## Brand assets
+
+| Component | License | Obligation |
+| --- | --- | --- |
+| Sora typeface (`brand/fonts/`) | SIL OFL 1.1 | Keep `OFL.txt` with the font files. It is only used to render the README artwork. |

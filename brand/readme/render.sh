@@ -14,4 +14,5 @@ render() {
   done
 }
 
+render hero 1280 448
 render flow 1280 520
